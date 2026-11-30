@@ -23,7 +23,6 @@ $stmt = $pdo->prepare($sql);
 $stmt->execute(['usuario_id' => $usuario_id]);
 $reportes = $stmt->fetchAll();
 
-// Marcas de daño de todos los reportes del usuario, agrupadas por reporte
 $stmtMarcas = $pdo->prepare("SELECT m.reporte_id, m.coordenada_x, m.coordenada_y
                              FROM reporte_marcas m
                              INNER JOIN reportes_falla r ON r.id = m.reporte_id

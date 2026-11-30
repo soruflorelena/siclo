@@ -14,14 +14,12 @@ $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
 
-// Recibir el ID del lector
 $lector_id = $_GET['id'] ?? $_POST['id'] ?? '';
 
 if (empty($lector_id)) {
     die("No se especificó un lector válido.");
 }
 
-// Procesar el formulario cuando se envía
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nuevo_rpe = trim($_POST['rpe_asociado'] ?? '');
     $nuevo_centro_id = $_POST['centro_trabajo_id'] ?? '';
@@ -34,12 +32,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // 1. Obtener los datos anteriores para saber qué cambió
             $stmtLectorAnt = $pdo->prepare("SELECT rpe_asociado, centro_trabajo_id, numero_serie FROM lectores WHERE id = :id");
             $stmtLectorAnt->execute(['id' => $lector_id]);
             $lectorAnterior = $stmtLectorAnt->fetch();
 
-            // 2. Actualizar el lector
             $sqlUpd = "UPDATE lectores 
                        SET rpe_asociado = :rpe, centro_trabajo_id = :centro, numero_etiqueta = :etiqueta 
                        WHERE id = :id";
@@ -51,7 +47,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'id' => $lector_id
             ]);
 
-            // 3. Registrar en el historial qué fue lo que se modificó
             $stmtNombreCentro = $pdo->prepare("SELECT nombre FROM centros_trabajo WHERE id = :id");
             $stmtNombreCentro->execute(['id' => $lectorAnterior['centro_trabajo_id']]);
             $centro_anterior = $stmtNombreCentro->fetchColumn() ?: 'N/D';
@@ -63,7 +58,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             $descripcion = "Datos actualizados. Nuevo responsable (RPE): $nuevo_rpe. (RPE anterior: " . $lectorAnterior['rpe_asociado'] . "). " . $texto_centro;
             $sqlHist = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
-                        VALUES (:lector_id, 'EDICION EQUIPO', :descripcion, :usuario_id)";
+                        VALUES (:lector_id, 'EDICION_EQUIPO', :descripcion, :usuario_id)";
             $stmtHist = $pdo->prepare($sqlHist);
             $stmtHist->execute([
                 'lector_id' => $lector_id,
@@ -82,7 +77,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Cargar los datos actuales para mostrarlos en el formulario
 try {
     $stmtLector = $pdo->prepare("SELECT * FROM lectores WHERE id = :id");
     $stmtLector->execute(['id' => $lector_id]);
@@ -116,7 +110,7 @@ require_once '../includes/encabezado.php';
     <form method="POST" action="editar.php?id=<?php echo htmlspecialchars($lector_id); ?>" onsubmit="return confirm('¿Confirmas los cambios para este equipo?');">
         <input type="hidden" name="id" value="<?php echo htmlspecialchars($lector_id); ?>">
 
-        <!-- El número de serie NO se edita porque es la identidad física del equipo -->
+        <!-- La serie identifica al equipo y no se edita -->
         <div class="campo">
             <label>Número de Serie (Solo lectura)</label>
             <input type="text" value="<?php echo htmlspecialchars($lector['numero_serie']); ?>" disabled style="background-color: #eee;">

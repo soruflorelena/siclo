@@ -10,7 +10,6 @@ require_once '../config/base_datos.php';
 require_once '../includes/estado.php';
 $pdo = obtener_conexion();
 
-// Recibir el ID del lector por la URL 
 $lector_id = $_GET['id'] ?? '';
 
 if (empty($lector_id)) {
@@ -18,7 +17,6 @@ if (empty($lector_id)) {
 }
 
 try {
-    // 1. Obtener los datos básicos del lector para el título
     $stmtLector = $pdo->prepare("SELECT numero_serie, estado FROM lectores WHERE id = :id");
     $stmtLector->execute(['id' => $lector_id]);
     $lector = $stmtLector->fetch();
@@ -27,7 +25,6 @@ try {
         die("El lector no existe en la base de datos.");
     }
 
-    // Obtener el historial de este lector
     $sqlHistorial = "SELECT h.accion, h.descripcion, h.creado_en, u.rpe AS usuario 
                      FROM historial h 
                      JOIN usuarios u ON h.usuario_id = u.id 
@@ -74,10 +71,9 @@ require_once '../includes/encabezado.php';
                         <td>
                             <?php echo htmlspecialchars($mov['descripcion']); ?>
                             
-                            <!-- Si la acción fue un reporte de falla, mostramos el enlace para ver la imagen -->
                             <?php if ($mov['accion'] === 'REPORTE_FALLA'): ?>
                                 <?php 
-                                    // Extraemos el folio del texto de la descripción usando una expresión regular
+                                    // Folio del reporte extraído de la descripción
                                     preg_match('/R-\d+/', $mov['descripcion'], $matches);
                                     $folioEncontrado = $matches[0] ?? '';
                                 ?>

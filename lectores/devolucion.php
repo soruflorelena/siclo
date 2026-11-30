@@ -26,15 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // Regresar el estado del lector a ACTIVO
             $sqlUpdate = "UPDATE lectores SET estado = 'ACTIVO' WHERE id = :id";
             $stmtUpdate = $pdo->prepare($sqlUpdate);
             $stmtUpdate->execute(['id' => $lector_id]);
 
-            // Registrar la entrega en el historial con lo que se le reparó y añadir el RPE del receptor al historial
             $descripcion = "Equipo devuelto a operación. Entregado a RPE: $rpe_receptor. Detalles: " . ($detalles ?: 'Sin detalles adicionales');
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
-                             VALUES (:lector_id, 'DEVOLUCION EQUIPO', :descripcion, :usuario_id)";
+                             VALUES (:lector_id, 'DEVOLUCION_EQUIPO', :descripcion, :usuario_id)";
             $stmtHistorial = $pdo->prepare($sqlHistorial);
             $stmtHistorial->execute([
                 'lector_id' => $lector_id,
@@ -53,9 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Obtener solo los equipos que están en revisión 
 try {
-    $stmtRevision = $pdo->query("SELECT id, numero_serie FROM lectores WHERE estado = 'EN REVISION' ORDER BY numero_serie ASC");
+    $stmtRevision = $pdo->query("SELECT id, numero_serie FROM lectores WHERE estado = 'REPARADO' ORDER BY numero_serie ASC");
     $en_revision = $stmtRevision->fetchAll();
 } catch (PDOException $e) {
     $error = "Error al cargar equipos: " . $e->getMessage();
@@ -79,7 +76,7 @@ require_once '../includes/encabezado.php';
     <?php if (count($en_revision) > 0): ?>
         <form method="POST" action="devolucion.php" onsubmit="return confirm('¿Confirmas que el equipo fue reparado y se entrega correctamente?');">
             <div class="campo">
-                <label for="lector_id">Equipos en Revisión *</label>
+                <label for="lector_id">Equipos Reparados *</label>
                 <select id="lector_id" name="lector_id" required>
                     <option value="">-- Seleccione el equipo a devolver --</option>
                     <?php foreach ($en_revision as $equipo): ?>
@@ -107,7 +104,7 @@ require_once '../includes/encabezado.php';
         </form>
     <?php else: ?>
         <p style="padding: 15px; background-color: #e0f7fa; border-radius: 4px; color: #006064;">
-            No hay equipos en revisión actualmente.
+            No hay equipos reparados pendientes de devolución. La reparación se registra primero en "Registrar Reparación".
         </p>
     <?php endif; ?>
 </div>

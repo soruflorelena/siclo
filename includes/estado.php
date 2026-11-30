@@ -10,6 +10,7 @@ function color_estado(string $estado): string
         case 'ACTIVO':              return '#1b5e20';
         case 'PENDIENTE RECEPCION': return '#bf360c';
         case 'EN REVISION':         return '#01579b';
+        case 'REPARADO':            return '#00695c';
         case 'BAJA':                return '#b71c1c';
         default:                    return '#333333';
     }
@@ -17,17 +18,41 @@ function color_estado(string $estado): string
 
 function formato_accion(string $accion): string
 {
-    $clave = strtoupper(str_replace(' ', '_', trim($accion)));
     $nombres = [
         'ALTA_AUTOMATICA'   => 'Alta automática',
         'REPORTE_FALLA'     => 'Reporte de falla',
         'RECEPCION_EQUIPO'  => 'Recepción de equipo',
-        'DEVOLUCION_EQUIPO' => 'Devolución de equipo',
-        'BAJA_EQUIPO'       => 'Baja de equipo',
-        'EDICION_EQUIPO'    => 'Edición de equipo',
         'REPARACION_EQUIPO' => 'Reparación de equipo',
+        'DEVOLUCION_EQUIPO' => 'Devolución de equipo',
+        'EDICION_EQUIPO'    => 'Edición de equipo',
+        'BAJA_EQUIPO'       => 'Baja de equipo',
     ];
-    return $nombres[$clave] ?? ucfirst(strtolower(str_replace('_', ' ', $accion)));
+    return $nombres[strtoupper(trim($accion))] ?? ucfirst(strtolower(str_replace('_', ' ', $accion)));
+}
+
+/** Unidades de medida de los materiales: clave => [nombre, abreviatura]. */
+function unidades_material(): array
+{
+    return [
+        'PZA' => ['Pieza', 'pza'],
+        'ML'  => ['Mililitro', 'ml'],
+        'L'   => ['Litro', 'l'],
+        'G'   => ['Gramo', 'g'],
+        'KG'  => ['Kilogramo', 'kg'],
+        'M'   => ['Metro', 'm'],
+    ];
+}
+
+function abreviatura_unidad(string $unidad): string
+{
+    return unidades_material()[$unidad][1] ?? strtolower($unidad);
+}
+
+/** Cantidad sin ceros sobrantes y con su unidad, por ejemplo "2 pza" o "7.5 ml". */
+function formato_cantidad(float $cantidad, string $unidad, int $decimales = 2): string
+{
+    $texto = rtrim(rtrim(number_format($cantidad, $decimales, '.', ''), '0'), '.');
+    return $texto . ' ' . abreviatura_unidad($unidad);
 }
 
 function recortar_texto(string $texto, int $largo): string

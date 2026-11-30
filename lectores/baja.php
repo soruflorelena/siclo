@@ -4,7 +4,6 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 
-// Solo el Administrador puede dar de baja equipos
 if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'ADMINISTRADOR') {
     header("Location: ../panel.php");
     exit;
@@ -15,7 +14,6 @@ $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
 
-// Procesar el formulario de baja
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $lector_id = $_POST['lector_id'] ?? '';
     $motivo = $_POST['motivo'] ?? '';
@@ -28,15 +26,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         try {
             $pdo->beginTransaction();
 
-            // Cambiar el estado del lector definitivamente a 'BAJA'
             $sqlBaja = "UPDATE lectores SET estado = 'BAJA' WHERE id = :id";
             $stmtBaja = $pdo->prepare($sqlBaja);
             $stmtBaja->execute(['id' => $lector_id]);
 
-            // Registrar la baja en el historial
             $descripcion = "Baja por $motivo. Detalles: " . ($detalles ?: 'Sin detalles adicionales');
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
-                             VALUES (:lector_id, 'BAJA EQUIPO', :descripcion, :usuario_id)";
+                             VALUES (:lector_id, 'BAJA_EQUIPO', :descripcion, :usuario_id)";
             $stmtHistorial = $pdo->prepare($sqlHistorial);
             $stmtHistorial->execute([
                 'lector_id' => $lector_id,
@@ -55,9 +51,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Obtener los lectores que no están de baja 
 try {
-    // Los equipos que el técnico marcó como irreparables aparecen primero
+    // Irreparables primero
     $stmtLectores = $pdo->query("SELECT * FROM (
                                     SELECT l.id, l.numero_serie, l.estado, l.numero_etiqueta,
                                            (SELECT r.resultado FROM reparaciones r

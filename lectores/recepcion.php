@@ -4,7 +4,6 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 
-// Solo el administrador y el técnico pueden recibir equipos
 if (!isset($_SESSION['usuario_id']) || !in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {
     header("Location: ../panel.php");
     exit;
@@ -18,24 +17,21 @@ $error = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $lector_id = $_POST['lector_id'] ?? '';
     $rpe_entrega = trim($_POST['rpe_entrega'] ?? '');
-    $rpe_recibe = trim($_POST['rpe_recibe'] ?? '');
     $usuario_id = $_SESSION['usuario_id'];
 
-    if (empty($lector_id) || empty($rpe_entrega) || empty($rpe_recibe)) {
-        $error = "Por favor selecciona un equipo y llena los RPE de entrega y recepción.";
+    if (empty($lector_id) || empty($rpe_entrega)) {
+        $error = "Por favor selecciona un equipo e ingresa el RPE de quien lo entrega.";
     } else {
         try {
             $pdo->beginTransaction();
 
-            // Cambiar el estado del lector a EN_REVISION
             $sqlUpdate = "UPDATE lectores SET estado = 'EN REVISION' WHERE id = :id";
             $stmtUpdate = $pdo->prepare($sqlUpdate);
             $stmtUpdate->execute(['id' => $lector_id]);
 
-            // 2. Registrar el movimiento en el historial con los RPE involucrados
-            $descripcion = "Equipo recibido físicamente en TIC's. Entregó (RPE): $rpe_entrega. Recibió (RPE): $rpe_recibe.";
+            $descripcion = "Equipo recibido físicamente en TIC's. Entregó (RPE): $rpe_entrega. Recibió (RPE): " . $_SESSION['rpe'] . ".";
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
-                             VALUES (:lector_id, 'RECEPCION EQUIPO', :descripcion, :usuario_id)";
+                             VALUES (:lector_id, 'RECEPCION_EQUIPO', :descripcion, :usuario_id)";
             $stmtHistorial = $pdo->prepare($sqlHistorial);
             $stmtHistorial->execute([
                 'lector_id' => $lector_id,
@@ -54,7 +50,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-// Obtener la lista actualizada de equipos pendientes
 try {
     $stmtPendientes = $pdo->query("SELECT id, numero_serie FROM lectores WHERE estado = 'PENDIENTE RECEPCION' ORDER BY creado_en ASC");
     $pendientes = $stmtPendientes->fetchAll();
@@ -100,15 +95,6 @@ require_once '../includes/encabezado.php';
                        onkeyup="this.value = this.value.toUpperCase();">
             </div>
 
-            <div class="campo">
-                <label for="rpe_recibe">RPE de quien recibe en TIC's *</label>
-                <input type="text" id="rpe_recibe" name="rpe_recibe" 
-                       maxlength="5" minlength="5" 
-                       pattern="^[A-Za-z0-9]{5}$"
-                       style="text-transform: uppercase;" 
-                       onkeyup="this.value = this.value.toUpperCase();">
-            </div>
-            
             <button type="submit" style="background-color: #0288d1;">Confirmar Recepción</button>
         </form>
     <?php else: ?>

@@ -5,9 +5,7 @@ declare(strict_types=1);
 const ZONA_HORARIA = 'Etc/GMT+6';
 date_default_timezone_set(ZONA_HORARIA);
 
-/**
- * Lee variables desde .env cuando PHP se ejecuta sin un cargador de entorno.
- */
+/** Carga las variables del archivo .env. */
 function cargar_entorno(string $archivo): void
 {
     if (!is_readable($archivo)) {

@@ -4,7 +4,6 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 
-// Solo el administrador puede ver los indicadores
 if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'ADMINISTRADOR') {
     header("Location: panel.php");
     exit;
@@ -15,7 +14,7 @@ require_once 'includes/estado.php';
 $pdo = obtener_conexion();
 $error = '';
 
-// ---------- Filtro opcional por fechas (afecta a fallas, reparaciones y bajas) ----------
+// Filtro por fechas
 $desde = $_GET['desde'] ?? '';
 $hasta = $_GET['hasta'] ?? '';
 $patronFecha = '/^\d{4}-\d{2}-\d{2}$/';
@@ -75,7 +74,7 @@ $tiempoReparacion = null;
 $totalFallas = 0;
 
 try {
-    // ---------- 1. Estado actual del parque de lectores (no depende del filtro) ----------
+    // Estado actual de los equipos
     $filas = consultar($pdo, "SELECT REPLACE(estado, '_', ' ') AS estado, COUNT(*) AS total FROM lectores GROUP BY 1");
     foreach ($filas as $f) {
         $estados[$f['estado']] = (int) $f['total'];
@@ -83,12 +82,13 @@ try {
     $activos    = $estados['ACTIVO'] ?? 0;
     $pendientes = $estados['PENDIENTE RECEPCION'] ?? 0;
     $revision   = $estados['EN REVISION'] ?? 0;
+    $reparados  = $estados['REPARADO'] ?? 0;
     $bajas      = $estados['BAJA'] ?? 0;
     $total      = array_sum($estados);
     $enServicio = $total - $bajas;
     $disponibilidad = $enServicio > 0 ? round($activos * 100 / $enServicio, 1) : null;
 
-    // ---------- 2. Fallas por centro de trabajo ----------
+    // Fallas por centro de trabajo
     [$f, $p] = filtro_fechas('r.fecha_falla', $desde, $hasta);
     $porCentro = consultar($pdo,
         "SELECT c.nombre, COUNT(*) AS total
@@ -98,7 +98,7 @@ try {
           GROUP BY c.nombre
           ORDER BY total DESC, c.nombre", $p);
 
-    // ---------- 3. Fallas por mes ----------
+    // Fallas por mes
     $porMes = consultar($pdo,
         "SELECT to_char(date_trunc('month', r.fecha_falla), 'YYYY-MM') AS mes, COUNT(*) AS total
            FROM reportes_falla r
@@ -107,7 +107,7 @@ try {
           ORDER BY 1", $p);
     $porMes = array_slice($porMes, -12);
 
-    // ---------- 4. Fallas por tipo de conector ----------
+    // Fallas por tipo de conector
     $porConector = consultar($pdo,
         "SELECT l.tipo_conector, COUNT(*) AS total
            FROM reportes_falla r
@@ -116,7 +116,7 @@ try {
           GROUP BY l.tipo_conector
           ORDER BY total DESC", $p);
 
-    // ---------- 5. Equipos con más fallas ----------
+    // Equipos con más fallas
     $topLectores = consultar($pdo,
         "SELECT l.numero_serie, l.marca, COUNT(*) AS total
            FROM reportes_falla r
@@ -128,8 +128,7 @@ try {
 
     $totalFallas = array_sum(array_map('intval', array_column($porCentro, 'total')));
 
-    // ---------- 6. Tiempo promedio de reparación (recepción -> devolución) ----------
-    // Acepta 'RECEPCION_EQUIPO' y 'RECEPCION EQUIPO' por si hay registros con ambos nombres.
+    // Tiempo promedio de reparación (recepción a devolución)
     [$fd, $pd] = filtro_fechas('d.creado_en', $desde, $hasta);
     $filaTiempo = consultar($pdo, <<<'SQL'
 SELECT EXTRACT(EPOCH FROM AVG(d.creado_en - r.creado_en)) / 3600 AS horas
@@ -138,26 +137,25 @@ SELECT EXTRACT(EPOCH FROM AVG(d.creado_en - r.creado_en)) / 3600 AS horas
         SELECT h.creado_en
           FROM historial h
          WHERE h.lector_id = d.lector_id
-           AND h.accion IN ('RECEPCION_EQUIPO', 'RECEPCION EQUIPO')
+           AND h.accion = 'RECEPCION_EQUIPO'
            AND h.creado_en <= d.creado_en
          ORDER BY h.creado_en DESC
          LIMIT 1
        ) r ON TRUE
- WHERE REPLACE(d.accion, ' ', '_') = 'DEVOLUCION_EQUIPO'
+ WHERE d.accion = 'DEVOLUCION_EQUIPO'
 SQL
         . $fd, $pd);
     if (!empty($filaTiempo) && $filaTiempo[0]['horas'] !== null) {
         $tiempoReparacion = (float) $filaTiempo[0]['horas'];
     }
 
-    // ---------- 7. Bajas por motivo ----------
-    // El motivo se guarda en la descripción del historial: "Baja por <motivo>. Detalles: ..."
+    // Bajas por motivo (se toma de la descripción del historial)
     [$fb, $pb] = filtro_fechas('h.creado_en', $desde, $hasta);
     $bajasMotivo = consultar($pdo, <<<'SQL'
 SELECT COALESCE(substring(h.descripcion from 'Baja por (.*)\. Detalles'), 'No especificado') AS motivo,
        COUNT(*) AS total
   FROM historial h
- WHERE REPLACE(h.accion, ' ', '_') = 'BAJA_EQUIPO'
+ WHERE h.accion = 'BAJA_EQUIPO'
 SQL
         . $fb . "\n GROUP BY 1 ORDER BY total DESC", $pb);
 } catch (PDOException $e) {
@@ -183,7 +181,6 @@ require_once 'includes/encabezado.php';
         <p style="color: red; font-weight: bold; padding: 10px; background-color: #ffebee;"><?php echo htmlspecialchars($error); ?></p>
     <?php endif; ?>
 
-    <!-- Filtro por periodo -->
     <form method="GET" action="indicadores.php" style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:20px;">
         <div class="campo">
             <label for="desde">Desde</label>
@@ -197,7 +194,6 @@ require_once 'includes/encabezado.php';
         <a href="indicadores.php">Limpiar</a>
     </form>
 
-    <!-- Estado actual del parque de lectores -->
     <h3 style="color:#1a237e;">Estado actual de los lectores</h3>
     <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:24px;">
         <?php
@@ -206,6 +202,7 @@ require_once 'includes/encabezado.php';
             ['Activos', $activos, color_estado('ACTIVO')],
             ['Pendientes de recepción', $pendientes, color_estado('PENDIENTE RECEPCION')],
             ['En revisión', $revision, color_estado('EN REVISION')],
+            ['Reparados por devolver', $reparados, color_estado('REPARADO')],
             ['Dados de baja', $bajas, color_estado('BAJA')],
         ];
         foreach ($tarjetas as [$titulo, $valor, $color]): ?>
@@ -222,7 +219,6 @@ require_once 'includes/encabezado.php';
         </div>
     </div>
 
-    <!-- Uso y desempeño en el periodo -->
     <h3 style="color:#1a237e;">
         Fallas y reparaciones
         <?php if ($desde !== '' || $hasta !== ''): ?>

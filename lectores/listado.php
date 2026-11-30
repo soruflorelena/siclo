@@ -10,20 +10,16 @@ require_once '../config/base_datos.php';
 require_once '../includes/estado.php';
 $pdo = obtener_conexion();
 
-// 1. Recibir término de búsqueda si existe
 $busqueda = trim($_GET['busqueda'] ?? '');
 
 try {
-    // 2. Modificar la consulta para incluir el buscador
     $sql = "SELECT l.id, l.numero_serie, l.numero_etiqueta, l.marca, l.estado, c.nombre AS centro_trabajo 
             FROM lectores l 
             LEFT JOIN centros_trabajo c ON l.centro_trabajo_id = c.id";
     
-    // Si hay búsqueda, agregamos la condición WHERE
     if (!empty($busqueda)) {
         $sql .= " WHERE l.numero_serie ILIKE :busqueda OR l.numero_etiqueta ILIKE :busqueda";
         $stmt = $pdo->prepare($sql);
-        // Los % son comodines para que busque coincidencias parciales
         $stmt->execute(['busqueda' => '%' . $busqueda . '%']);
     } else {
         $sql .= " ORDER BY l.creado_en DESC";
@@ -43,7 +39,6 @@ require_once '../includes/encabezado.php';
     <a href="../panel.php" class="boton-volver">← Volver al Panel</a>
     <h2>Inventario General de Lectores</h2>
 
-    <!-- Buscador -->
     <div style="background-color: #e3f2fd; padding: 15px; border-radius: 8px; margin-bottom: 20px;">
         <form method="GET" action="listado.php" style="display: flex; gap: 10px;">
             <input type="text" name="busqueda" placeholder="Buscar por Serie o Inventario..." value="<?php echo htmlspecialchars($busqueda); ?>" style="flex: 1; padding: 10px; border: 1px solid #ccc; border-radius: 4px;">
@@ -60,7 +55,7 @@ require_once '../includes/encabezado.php';
                 <th>Marca</th>
                 <th>Ubicación</th>
                 <th>Estado</th>
-                <th>Acciones</th> <!-- Nueva Columna -->
+                <th>Acciones</th>
             </tr>
         </thead>
         <tbody>
@@ -84,12 +79,10 @@ require_once '../includes/encabezado.php';
                             </span>
                         </td>
                         <td style="display: flex; gap: 5px;">
-                            <!-- Botón para Editar -->
                             <?php if ($_SESSION['rol'] === 'ADMINISTRADOR'): ?>
                                 <a href="editar.php?id=<?php echo $lector['id']; ?>" style="background-color: #0288d1; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 0.9em;">Editar</a>
                             <?php endif; ?>
                             
-                            <!-- Botón para Ver Historial -->
                             <a href="../historial/lector.php?id=<?php echo $lector['id']; ?>" style="background-color: #455a64; color: white; padding: 5px 10px; text-decoration: none; border-radius: 4px; font-size: 0.9em;">Ver Historial</a>
                         </td>
                     </tr>

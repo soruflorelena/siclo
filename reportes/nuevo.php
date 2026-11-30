@@ -11,32 +11,17 @@ require_once '../config/base_datos.php';
 $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
-$hoy = date('Y-m-d'); // fecha actual en UTC-6 (ver config/base_datos.php)
+$hoy = date('Y-m-d');
 
-// El centro de trabajo del reporte es siempre el de la cuenta del usuario
-$centro_usuario_id = null;
-$centro_usuario_nombre = '';
 try {
-    $stmtCentro = $pdo->prepare("SELECT u.centro_trabajo_id, c.nombre
-                                   FROM usuarios u
-                                   LEFT JOIN centros_trabajo c ON c.id = u.centro_trabajo_id
-                                  WHERE u.id = :id");
-    $stmtCentro->execute(['id' => $_SESSION['usuario_id']]);
-    $datosCentro = $stmtCentro->fetch();
-    if ($datosCentro && $datosCentro['centro_trabajo_id'] !== null) {
-        $centro_usuario_id = (int) $datosCentro['centro_trabajo_id'];
-        $centro_usuario_nombre = $datosCentro['nombre'] ?? '';
-    }
+    $centros = $pdo->query("SELECT id, nombre FROM centros_trabajo WHERE activo = true ORDER BY nombre")->fetchAll();
 } catch (PDOException $e) {
-    $error = "Error al cargar tu centro de trabajo: " . $e->getMessage();
-}
-if ($centro_usuario_id === null && $error === '') {
-    $error = 'Tu cuenta no tiene un centro de trabajo asignado. Contacta al administrador para poder reportar fallas.';
+    $error = "Error al cargar centros: " . $e->getMessage();
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $folio = 'R-' . mt_rand(10000, 99999);
-    $centro_trabajo_id = $centro_usuario_id; // no se toma del formulario
+    $centro_trabajo_id = $_POST['centro_trabajo_id'] ?? '';
     $falla = trim($_POST['falla'] ?? '');
     $numero_ticket = trim($_POST['numero_ticket'] ?? '');
 
@@ -49,7 +34,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $observaciones = trim($_POST['observaciones'] ?? '');
 
-    // Marcas de daño: JSON con una lista de pares [x, y] en porcentaje (puede haber varias)
+    // Marcas de daño: lista JSON de pares [x, y] en porcentaje
     $marcas = [];
     $marcas_json = json_decode($_POST['marcas'] ?? '[]', true);
     if (is_array($marcas_json)) {
@@ -69,14 +54,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
     $usuario_id = $_SESSION['usuario_id'];
 
-    // Fecha de la falla: por defecto hoy, pero puede ser una fecha anterior
     $fecha_falla = trim($_POST['fecha_falla'] ?? $hoy);
     $fecha_obj = DateTime::createFromFormat('Y-m-d', $fecha_falla);
     $fecha_valida = $fecha_obj && $fecha_obj->format('Y-m-d') === $fecha_falla;
 
-    if ($centro_usuario_id === null) {
-        $error = 'Tu cuenta no tiene un centro de trabajo asignado. Contacta al administrador.';
-    } elseif (empty($folio) || empty($centro_trabajo_id) || empty($falla) || empty($serie)) {
+    if (empty($folio) || empty($centro_trabajo_id) || empty($falla) || empty($serie)) {
         $error = 'Por favor, llena los campos obligatorios.';
     } elseif ($numero_ticket !== '' && !ctype_digit($numero_ticket)) {
         $error = 'El número de ticket solo puede contener números.';
@@ -90,8 +72,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $lectorExistente = $stmtVerificar->fetch();
 
         if ($lectorExistente && (int) $lectorExistente['centro_trabajo_id'] !== (int) $centro_trabajo_id) {
-            $error = "El equipo con serie $serie está registrado en otro centro de trabajo, por lo que no puedes reportarlo desde el tuyo. Si el equipo cambió de lugar, pide al administrador que lo reasigne.";
-        } elseif ($lectorExistente && in_array($lectorExistente['estado'], ['PENDIENTE RECEPCION', 'EN REVISION'])) {
+            $error = "El equipo con serie $serie pertenece a otro centro de trabajo y no se puede reportar desde el centro seleccionado. Solo un administrador puede cambiar el centro de un equipo.";
+        } elseif ($lectorExistente && in_array($lectorExistente['estado'], ['PENDIENTE RECEPCION', 'EN REVISION', 'REPARADO'])) {
             $error = "El equipo con serie $serie ya tiene un reporte activo y actualmente se encuentra " . str_replace('_', ' ', $lectorExistente['estado']) . ". No se puede duplicar el reporte.";
         } else {
             try {
@@ -149,7 +131,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ]);
                 $reporte_id = (int) $stmtFalla->fetchColumn();
 
-                // Guardar cada marca de daño (puede haber varias)
                 $stmtMarca = $pdo->prepare("INSERT INTO reporte_marcas (reporte_id, coordenada_x, coordenada_y, orden)
                                             VALUES (:reporte_id, :x, :y, :orden)");
                 foreach ($marcas as $i => [$mx, $my]) {
@@ -208,7 +189,6 @@ require_once '../includes/encabezado.php';
                 <select id="fecha_anio" aria-label="Año" style="flex: 1.3;"></select>
             </div>
             <small id="aviso_fecha" style="color: #c62828;"></small>
-            <!-- Valor que se envía al servidor (AAAA-MM-DD); se actualiza con los tres selectores -->
             <input type="hidden" id="fecha_falla" name="fecha_falla" value="<?php echo htmlspecialchars($hoy); ?>">
         </div>
         <div class="campo">
@@ -230,7 +210,6 @@ require_once '../includes/encabezado.php';
             <label for="marca">Marca del equipo</label>
             <select id="marca" name="marca" onchange="mostrarCajaOtraMarca(this.value)">
                 <option value="Jeda TTR">Jeda TTR</option>
-                <option value="Parmo">Parmo</option>
                 <option value="Microtex/Electronics">Microtex/Electronics</option>
                 <option value="Davad">Davad</option>
                 <option value="Intelliprobe">Intelliprobe</option>
@@ -276,7 +255,7 @@ require_once '../includes/encabezado.php';
         const btnLimpiar = document.getElementById('btn_limpiar_marcas');
         const contador = document.getElementById('contador_marcas');
         const MAX_MARCAS = 20;
-        let marcas = []; // cada marca es [x%, y%] respecto a la imagen
+        let marcas = []; // Cada marca es [x%, y%] sobre la imagen
 
         function actualizarMarcas() {
             lienzo.querySelectorAll('.marca-dano').forEach(function (el) { el.remove(); });
@@ -323,7 +302,7 @@ require_once '../includes/encabezado.php';
         btnLimpiar.addEventListener('click', limpiarMarcas);
         actualizarMarcas();
 
-        // ----- Selector de fecha (día / mes / año), igual en cualquier navegador o idioma -----
+        // Selector de fecha (día/mes/año)
         (function () {
             const partes = '<?php echo htmlspecialchars($hoy); ?>'.split('-').map(Number);
             const anioHoy = partes[0], mesHoy = partes[1], diaHoy = partes[2];
@@ -385,8 +364,13 @@ require_once '../includes/encabezado.php';
             <input type="text" id="numero_etiqueta" name="numero_etiqueta" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
         </div>
         <div class="campo">
-            <label for="centro_trabajo_nombre">Centro de Trabajo</label>
-            <input type="text" id="centro_trabajo_nombre" value="<?php echo htmlspecialchars($centro_usuario_nombre); ?>" readonly style="background: #f1f1f1;">
+            <label for="centro_trabajo_id">Centro de Trabajo *</label>
+            <select id="centro_trabajo_id" name="centro_trabajo_id" required>
+                <option value="">-- Seleccione --</option>
+                <?php foreach ($centros as $centro): ?>
+                    <option value="<?php echo $centro['id']; ?>"><?php echo htmlspecialchars($centro['nombre']); ?></option>
+                <?php endforeach; ?>
+            </select>
         </div>
         <div class="campo">
             <label for="falla">Descripción de la Falla *</label>

@@ -4,7 +4,6 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 
-// El técnico y el administrador pueden consultar las reparaciones
 if (!isset($_SESSION['usuario_id']) || !in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {
     header("Location: ../panel.php");
     exit;
@@ -16,15 +15,13 @@ $pdo = obtener_conexion();
 $error = '';
 $busqueda = trim($_GET['busqueda'] ?? '');
 $reparaciones = [];
+$materiales_por_reparacion = [];
 
 try {
     $sql = "SELECT r.id, r.creado_en, r.resultado, r.diagnostico, r.trabajo_realizado,
+                   r.proveedor, r.folio_garantia,
                    l.id AS lector_id, l.numero_serie, l.marca,
-                   COALESCE(NULLIF(u.nombre, ''), u.rpe) AS tecnico,
-                   (SELECT string_agg(m.nombre || ' x' || rm.cantidad, ', ' ORDER BY m.nombre)
-                      FROM reparacion_materiales rm
-                      JOIN materiales m ON m.id = rm.material_id
-                     WHERE rm.reparacion_id = r.id) AS materiales
+                   COALESCE(NULLIF(u.nombre, ''), u.rpe) AS tecnico
               FROM reparaciones r
               JOIN lectores l ON l.id = r.lector_id
               JOIN usuarios u ON u.id = r.tecnico_id";
@@ -37,6 +34,19 @@ try {
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     $reparaciones = $stmt->fetchAll();
+
+    if (count($reparaciones) > 0) {
+        $ids = implode(',', array_map(function ($r) { return (int) $r['id']; }, $reparaciones));
+        $filas = $pdo->query("SELECT rm.reparacion_id, m.nombre, m.unidad, rm.cantidad
+                                FROM reparacion_materiales rm
+                                JOIN materiales m ON m.id = rm.material_id
+                               WHERE rm.reparacion_id IN ($ids)
+                               ORDER BY m.nombre")->fetchAll();
+        foreach ($filas as $fila) {
+            $materiales_por_reparacion[$fila['reparacion_id']][] =
+                $fila['nombre'] . ' (' . formato_cantidad((float) $fila['cantidad'], $fila['unidad']) . ')';
+        }
+    }
 } catch (PDOException $e) {
     $error = 'Error al cargar las reparaciones: ' . $e->getMessage();
 }
@@ -45,6 +55,7 @@ function color_resultado(string $resultado): string
 {
     switch ($resultado) {
         case 'REPARADO':    return '#1b5e20';
+        case 'GARANTIA':    return '#6a1b9a';
         case 'IRREPARABLE': return '#b71c1c';
         default:            return '#333333';
     }
@@ -54,6 +65,7 @@ function texto_resultado(string $resultado): string
 {
     switch ($resultado) {
         case 'REPARADO':    return 'Reparado';
+        case 'GARANTIA':    return 'Reparado por garantía';
         case 'IRREPARABLE': return 'Irreparable';
         default:            return $resultado;
     }
@@ -108,17 +120,20 @@ require_once '../includes/encabezado.php';
                             <?php echo htmlspecialchars(recortar_texto($rep['diagnostico'], 90)); ?>
                         </td>
                         <td style="vertical-align: top;">
-                            <?php if ($rep['resultado'] === 'REPARADO'): ?>
-                                <?php if (!empty($rep['materiales'])): ?>
-                                    <strong>Materiales:</strong> <?php echo htmlspecialchars($rep['materiales']); ?>
+                            <?php if ($rep['resultado'] === 'GARANTIA'): ?>
+                                <strong>Proveedor:</strong> <?php echo htmlspecialchars($rep['proveedor'] ?? 'N/A'); ?>
+                                <?php if (!empty($rep['folio_garantia'])): ?><br><strong>Folio:</strong> <?php echo htmlspecialchars($rep['folio_garantia']); ?><?php endif; ?>
+                            <?php elseif ($rep['resultado'] === 'REPARADO'): ?>
+                                <?php if (!empty($materiales_por_reparacion[$rep['id']])): ?>
+                                    <strong>Materiales:</strong> <?php echo htmlspecialchars(implode(', ', $materiales_por_reparacion[$rep['id']])); ?>
                                 <?php else: ?>
                                     Sin materiales
                                 <?php endif; ?>
-                                <?php if (!empty($rep['trabajo_realizado'])): ?>
-                                    <br><small><?php echo htmlspecialchars(recortar_texto($rep['trabajo_realizado'], 90)); ?></small>
-                                <?php endif; ?>
                             <?php else: ?>
                                 Se propuso la baja del equipo
+                            <?php endif; ?>
+                            <?php if (!empty($rep['trabajo_realizado'])): ?>
+                                <br><small><?php echo htmlspecialchars(recortar_texto($rep['trabajo_realizado'], 90)); ?></small>
                             <?php endif; ?>
                         </td>
                     </tr>
