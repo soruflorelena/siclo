@@ -26,7 +26,7 @@ CREATE TABLE lectores (
     centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
     rpe_asociado VARCHAR(30),
     tipo_conector VARCHAR(10) NOT NULL CHECK (tipo_conector IN ('USB', 'DB17')),
-    numero_etiqueta VARCHAR(100),
+    numero_etiqueta VARCHAR(100) UNIQUE,
     marca VARCHAR(100),
     estado VARCHAR(30) NOT NULL DEFAULT 'ACTIVO'
         CONSTRAINT lectores_estado_check
@@ -45,6 +45,13 @@ CREATE TABLE reportes_falla (
     centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
     lector_id BIGINT NOT NULL REFERENCES lectores(id),
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    recepcion_fecha TIMESTAMPTZ,
+    recepcion_rpe_entrega VARCHAR(30),
+    recepcion_usuario_id BIGINT REFERENCES usuarios(id),
+    devolucion_fecha TIMESTAMPTZ,
+    devolucion_rpe_recibe VARCHAR(30),
+    devolucion_usuario_id BIGINT REFERENCES usuarios(id),
+    devolucion_detalles TEXT,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     actualizado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -70,9 +77,14 @@ CREATE TABLE materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nombre VARCHAR(120) NOT NULL,
     descripcion TEXT,
+    tipo VARCHAR(12) NOT NULL DEFAULT 'REFACCION'
+        CONSTRAINT materiales_tipo_check
+        CHECK (tipo IN ('REFACCION', 'CONSUMIBLE')),
     unidad VARCHAR(5) NOT NULL DEFAULT 'PZA'
         CONSTRAINT materiales_unidad_check
-        CHECK (unidad IN ('PZA', 'ML', 'L', 'G', 'KG', 'M')),
+        CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M')),
+    existencia NUMERIC(10,2) NOT NULL DEFAULT 0
+        CONSTRAINT materiales_existencia_check CHECK (existencia >= 0),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -80,6 +92,7 @@ CREATE TABLE materiales (
 CREATE TABLE reparaciones (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lector_id BIGINT NOT NULL REFERENCES lectores(id),
+    reporte_id BIGINT REFERENCES reportes_falla(id),
     tecnico_id BIGINT NOT NULL REFERENCES usuarios(id),
     resultado VARCHAR(20) NOT NULL
         CONSTRAINT reparaciones_resultado_check
@@ -100,6 +113,16 @@ CREATE TABLE reparacion_materiales (
     UNIQUE (reparacion_id, material_id)
 );
 
+CREATE TABLE movimientos_materiales (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    material_id BIGINT NOT NULL REFERENCES materiales(id),
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SALIDA')),
+    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    nota TEXT,
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
 CREATE UNIQUE INDEX ux_materiales_nombre ON materiales (LOWER(nombre));
 CREATE INDEX idx_lectores_centro ON lectores(centro_trabajo_id);
 CREATE INDEX idx_lectores_estado ON lectores(estado);
@@ -112,5 +135,7 @@ CREATE INDEX idx_historial_lector ON historial(lector_id);
 CREATE INDEX idx_historial_usuario ON historial(usuario_id);
 CREATE INDEX idx_historial_accion ON historial(accion);
 CREATE INDEX idx_reparaciones_lector ON reparaciones(lector_id);
+CREATE INDEX idx_reparaciones_reporte ON reparaciones(reporte_id);
+CREATE INDEX idx_movimientos_material ON movimientos_materiales(material_id);
 CREATE INDEX idx_reparaciones_creado ON reparaciones(creado_en);
 CREATE INDEX idx_reparacion_materiales_material ON reparacion_materiales(material_id);

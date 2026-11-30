@@ -30,6 +30,8 @@ ALTER TABLE lectores DROP CONSTRAINT IF EXISTS lectores_estado_check;
 ALTER TABLE lectores ADD CONSTRAINT lectores_estado_check
     CHECK (estado IN ('ACTIVO', 'PENDIENTE RECEPCION', 'EN REVISION', 'REPARADO', 'BAJA'));
 
+UPDATE lectores SET numero_etiqueta = NULL WHERE numero_etiqueta IN ('', 'N/A', 'S/N');
+
 DROP INDEX IF EXISTS idx_lectores_numero_serie;
 DO $$
 BEGIN
@@ -39,8 +41,23 @@ BEGIN
     END IF;
 END $$;
 
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conrelid = 'lectores'::regclass AND contype = 'u'
+                   AND pg_get_constraintdef(oid) = 'UNIQUE (numero_etiqueta)') THEN
+        ALTER TABLE lectores ADD CONSTRAINT lectores_numero_etiqueta_key UNIQUE (numero_etiqueta);
+    END IF;
+END $$;
+
 -- Reportes de falla
 ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS observaciones TEXT;
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS recepcion_fecha TIMESTAMPTZ;
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS recepcion_rpe_entrega VARCHAR(30);
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS recepcion_usuario_id BIGINT REFERENCES usuarios(id);
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS devolucion_fecha TIMESTAMPTZ;
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS devolucion_rpe_recibe VARCHAR(30);
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS devolucion_usuario_id BIGINT REFERENCES usuarios(id);
+ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS devolucion_detalles TEXT;
 ALTER TABLE reportes_falla ADD COLUMN IF NOT EXISTS fecha_falla DATE;
 UPDATE reportes_falla SET fecha_falla = creado_en::date WHERE fecha_falla IS NULL;
 ALTER TABLE reportes_falla ALTER COLUMN fecha_falla SET DEFAULT CURRENT_DATE;
@@ -91,9 +108,25 @@ CREATE TABLE IF NOT EXISTS materiales (
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS unidad VARCHAR(5) NOT NULL DEFAULT 'PZA';
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS tipo VARCHAR(12) NOT NULL DEFAULT 'REFACCION';
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS existencia NUMERIC(10,2) NOT NULL DEFAULT 0;
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_unidad_check;
 ALTER TABLE materiales ADD CONSTRAINT materiales_unidad_check
-    CHECK (unidad IN ('PZA', 'ML', 'L', 'G', 'KG', 'M'));
+    CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M'));
+ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_tipo_check;
+ALTER TABLE materiales ADD CONSTRAINT materiales_tipo_check CHECK (tipo IN ('REFACCION', 'CONSUMIBLE'));
+ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_existencia_check;
+ALTER TABLE materiales ADD CONSTRAINT materiales_existencia_check CHECK (existencia >= 0);
+
+CREATE TABLE IF NOT EXISTS movimientos_materiales (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    material_id BIGINT NOT NULL REFERENCES materiales(id),
+    tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SALIDA')),
+    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    nota TEXT,
+    usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
 CREATE TABLE IF NOT EXISTS reparaciones (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -106,6 +139,7 @@ CREATE TABLE IF NOT EXISTS reparaciones (
     folio_garantia VARCHAR(100),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS reporte_id BIGINT REFERENCES reportes_falla(id);
 ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS proveedor VARCHAR(150);
 ALTER TABLE reparaciones ADD COLUMN IF NOT EXISTS folio_garantia VARCHAR(100);
 ALTER TABLE reparaciones DROP COLUMN IF EXISTS fecha_envio_garantia;
@@ -135,6 +169,8 @@ CREATE INDEX IF NOT EXISTS idx_reportes_falla_fecha ON reportes_falla(fecha_fall
 CREATE INDEX IF NOT EXISTS idx_reporte_marcas_reporte ON reporte_marcas(reporte_id);
 CREATE INDEX IF NOT EXISTS idx_historial_accion ON historial(accion);
 CREATE INDEX IF NOT EXISTS idx_reparaciones_lector ON reparaciones(lector_id);
+CREATE INDEX IF NOT EXISTS idx_reparaciones_reporte ON reparaciones(reporte_id);
+CREATE INDEX IF NOT EXISTS idx_movimientos_material ON movimientos_materiales(material_id);
 CREATE INDEX IF NOT EXISTS idx_reparaciones_creado ON reparaciones(creado_en);
 CREATE INDEX IF NOT EXISTS idx_reparacion_materiales_material ON reparacion_materiales(material_id);
 

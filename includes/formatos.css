@@ -1,0 +1,38 @@
+@page { size: Letter; margin: 12mm 15mm; }
+body { font-family: Arial, Helvetica, sans-serif; font-size: 10pt; color: #000; margin: 0; background: #fff; }
+.barra-herramientas { padding: 10px 15px; background: #eceff1; border-bottom: 1px solid #b0bec5; font-size: 10pt; }
+.barra-herramientas button { background: #0288d1; color: #fff; border: 0; padding: 7px 14px; border-radius: 4px; cursor: pointer; margin-right: 12px; }
+.barra-herramientas a { margin-right: 12px; }
+.barra-herramientas span { color: #555; }
+.hoja { max-width: 190mm; margin: 0 auto; padding: 10px 15px; }
+.titulo { text-align: center; font-weight: bold; font-size: 11pt; margin: 0; }
+.subtitulo { text-align: center; font-weight: bold; font-size: 7.5pt; margin: 1px 0 14px; }
+table { width: 100%; border-collapse: collapse; }
+td, th { border: 1px solid #000; padding: 3px 5px; vertical-align: top; }
+th { background: #d9d9d9; font-weight: bold; text-align: center; font-size: 9.5pt; }
+.barra { background: #d9d9d9; border: 1px solid #000; text-align: center; font-weight: bold; font-size: 9.5pt; padding: 1px 0; margin-top: 18px; }
+.caja { border: 1px solid #000; border-top: 0; padding: 3px 5px; min-height: 62px; }
+.etiqueta { font-weight: bold; }
+.centro { text-align: center; }
+.sec { font-weight: bold; margin: 16px 0 6px; }
+.dato { height: 30px; text-align: center; vertical-align: middle; }
+.conectores td { width: 50%; padding: 0; }
+.conectores .marcas { padding: 3px 5px; line-height: 1.25; }
+.conectores .imagen { text-align: center; padding: 8px 0; height: 150px; vertical-align: middle; }
+.lienzo { position: relative; display: inline-block; line-height: 0; }
+.lienzo img { height: 135px; width: auto; }
+.equis { position: absolute; transform: translate(-50%, -50%); color: #d00; font-weight: bold; font-size: 15pt; line-height: 1; }
+.lineas div { border-bottom: 1px solid #000; min-height: 20px; margin: 0 0 6px 38px; padding-top: 3px; }
+.firmas td { height: 52px; }
+.campo-linea { display: flex; margin: 8px 0 8px 120px; }
+.campo-linea span:first-child { width: 80px; }
+.campo-linea span:last-child { flex: 1; border-bottom: 1px solid #000; min-height: 16px; padding-left: 4px; }
+.cabecera-entrega td { text-align: center; font-weight: bold; padding: 6px; }
+.actividades { height: 190px; padding: 5px 7px; }
+.caja-dato { border: 1px solid #000; padding: 5px 7px; margin-bottom: 8px; min-height: 22px; }
+.caja-firma { min-height: 60px; }
+.identificacion { color: #555; font-size: 8pt; margin: 0 0 8px; text-align: right; }
+@media print {
+    .barra-herramientas { display: none; }
+    .hoja { max-width: none; padding: 0; }
+}

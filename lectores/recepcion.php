@@ -29,6 +29,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtUpdate = $pdo->prepare($sqlUpdate);
             $stmtUpdate->execute(['id' => $lector_id]);
 
+            $stmtReporte = $pdo->prepare("UPDATE reportes_falla
+                                             SET recepcion_fecha = CURRENT_TIMESTAMP,
+                                                 recepcion_rpe_entrega = :rpe_entrega,
+                                                 recepcion_usuario_id = :usuario_id
+                                           WHERE id = (SELECT x.id FROM reportes_falla x
+                                                        WHERE x.lector_id = :lector_id AND x.recepcion_fecha IS NULL
+                                                        ORDER BY x.creado_en DESC, x.id DESC LIMIT 1)");
+            $stmtReporte->execute([
+                'rpe_entrega' => $rpe_entrega,
+                'usuario_id'  => $usuario_id,
+                'lector_id'   => $lector_id
+            ]);
+
             $descripcion = "Equipo recibido físicamente en TIC's. Entregó (RPE): $rpe_entrega. Recibió (RPE): " . $_SESSION['rpe'] . ".";
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                              VALUES (:lector_id, 'RECEPCION_EQUIPO', :descripcion, :usuario_id)";

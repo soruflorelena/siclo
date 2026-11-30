@@ -78,7 +78,7 @@ require_once '../includes/encabezado.php';
                                     $folioEncontrado = $matches[0] ?? '';
                                 ?>
                                 <?php if (!empty($folioEncontrado)): ?>
-                                    <br><a href="../reportes/ver_dano.php?folio=<?php echo urlencode($folioEncontrado); ?>" style="color: #0288d1; font-weight: bold; font-size: 0.9em; text-decoration: none;">🔍 Ver imagen del daño marcado</a>
+                                    <br><a href="../reportes/detalle.php?folio=<?php echo urlencode($folioEncontrado); ?>" style="color: #0288d1; font-weight: bold; font-size: 0.9em; text-decoration: none;">🔍 Ver reporte completo</a>
                                 <?php endif; ?>
                             <?php endif; ?>
                         </td>

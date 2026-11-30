@@ -60,7 +60,7 @@ require_once '../includes/encabezado.php';
                 <?php foreach ($reportes as $reporte): ?>
                     <tr>
                         <td><?php echo htmlspecialchars(date('d/m/Y', strtotime($reporte['fecha_falla']))); ?></td>
-                        <td><?php echo htmlspecialchars($reporte['folio']); ?></td>
+                        <td><a href="detalle.php?folio=<?php echo urlencode($reporte['folio']); ?>"><?php echo htmlspecialchars($reporte['folio']); ?></a></td>
                         <td><?php echo htmlspecialchars($reporte['numero_ticket'] ?? 'N/A'); ?></td>
                         <td><?php echo htmlspecialchars($reporte['numero_serie']); ?></td>
                         <td><?php echo htmlspecialchars($reporte['centro_trabajo']); ?></td>
@@ -75,7 +75,7 @@ require_once '../includes/encabezado.php';
                                 $img_src = ($reporte['tipo_conector'] === 'USB') ? '../img/usb.png' : '../img/db17.png';
                                 $marcas_reporte = $marcas_por_reporte[$reporte['id']] ?? [];
                             ?>
-                            <a href="ver_dano.php?folio=<?php echo urlencode($reporte['folio']); ?>" title="Ver imagen completa">
+                            <a href="detalle.php?folio=<?php echo urlencode($reporte['folio']); ?>" title="Ver el reporte completo">
                                 <div style="position: relative; display: inline-block; border: 1px solid #ccc; line-height: 0;">
                                     <img src="<?php echo $img_src; ?>" alt="Lector" style="width: 110px; height: auto; display: block;">
                                     <?php foreach ($marcas_reporte as $marca): ?>

@@ -35,9 +35,11 @@ switch ($periodo) {
 }
 
 $filtro = '';
+$filtro_mov = '';
 $params = [];
 if ($desde !== null) {
     $filtro = ' AND r.creado_en >= CAST(:desde AS date)';
+    $filtro_mov = ' AND mv.creado_en >= CAST(:desde_mov AS date)';
     $params['desde'] = $desde;
 }
 
@@ -69,24 +71,32 @@ try {
     }
 
     // Se ordena por reparaciones en que se usó cada material, porque las unidades difieren
+    $params_top = $params;
+    if ($desde !== null) {
+        $params_top['desde_mov'] = $desde;
+    }
     $topMateriales = consultar($pdo,
-        "SELECT m.nombre, m.unidad, SUM(rm.cantidad) AS cantidad, COUNT(DISTINCT rm.reparacion_id) AS reparaciones
+        "SELECT m.nombre, m.tipo, m.unidad, m.existencia, COUNT(DISTINCT rm.reparacion_id) AS reparaciones,
+                CASE WHEN m.tipo = 'REFACCION' THEN SUM(rm.cantidad)
+                     ELSE (SELECT COALESCE(SUM(mv.cantidad), 0) FROM movimientos_materiales mv
+                            WHERE mv.material_id = m.id AND mv.tipo = 'SALIDA' $filtro_mov)
+                END AS consumo
            FROM reparacion_materiales rm
            JOIN reparaciones r ON r.id = rm.reparacion_id
            JOIN materiales m ON m.id = rm.material_id
           WHERE 1=1 $filtro
-          GROUP BY m.id, m.nombre, m.unidad
-          ORDER BY reparaciones DESC, m.nombre", $params);
+          GROUP BY m.id, m.nombre, m.tipo, m.unidad, m.existencia
+          ORDER BY reparaciones DESC, m.nombre", $params_top);
 
     $filasMarca = consultar($pdo,
-        "SELECT COALESCE(l.marca, 'Sin marca') AS marca, m.nombre, m.unidad,
+        "SELECT COALESCE(l.marca, 'Sin marca') AS marca, m.nombre, m.tipo, m.unidad,
                 SUM(rm.cantidad) AS cantidad, COUNT(DISTINCT rm.reparacion_id) AS reparaciones
            FROM reparacion_materiales rm
            JOIN reparaciones r ON r.id = rm.reparacion_id
            JOIN materiales m ON m.id = rm.material_id
            JOIN lectores l ON l.id = r.lector_id
           WHERE 1=1 $filtro
-          GROUP BY COALESCE(l.marca, 'Sin marca'), m.id, m.nombre, m.unidad
+          GROUP BY COALESCE(l.marca, 'Sin marca'), m.id, m.nombre, m.tipo, m.unidad
           ORDER BY marca, reparaciones DESC, m.nombre", $params);
     foreach ($filasMarca as $fila) {
         $porMarca[$fila['marca']][] = $fila;
@@ -164,10 +174,11 @@ require_once '../includes/encabezado.php';
         <table style="margin-bottom: 8px;">
             <thead>
                 <tr>
-                    <th style="width: 28%;">Material</th>
+                    <th style="width: 24%;">Material</th>
                     <th>Reparaciones en que se usó</th>
-                    <th style="width: 17%;">Cantidad total</th>
-                    <th style="width: 17%;">Promedio mensual</th>
+                    <th style="width: 14%;">Consumo</th>
+                    <th style="width: 14%;">Promedio mensual</th>
+                    <th style="width: 12%;">Existencia</th>
                 </tr>
             </thead>
             <tbody>
@@ -175,15 +186,17 @@ require_once '../includes/encabezado.php';
                     <tr>
                         <td><?php echo htmlspecialchars($t['nombre']); ?></td>
                         <td><?php echo barra((float) $t['reparaciones'], $maxTop); ?></td>
-                        <td><?php echo htmlspecialchars(formato_cantidad((float) $t['cantidad'], $t['unidad'])); ?></td>
-                        <td><?php echo htmlspecialchars(formato_cantidad(((float) $t['cantidad']) / $meses, $t['unidad'], 1)); ?> / mes</td>
+                        <td><?php echo htmlspecialchars(formato_cantidad((float) $t['consumo'], $t['unidad'])); ?></td>
+                        <td><?php echo htmlspecialchars(formato_cantidad(((float) $t['consumo']) / $meses, $t['unidad'], 1)); ?> / mes</td>
+                        <td><?php echo htmlspecialchars(formato_cantidad((float) $t['existencia'], $t['unidad'])); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
         <p style="font-size: 0.85em; color: #555; margin-bottom: 24px;">
             Cada material se mide en su propia unidad, por eso se ordenan por el número de reparaciones en que se usaron.
-            El promedio mensual es una estimación: cantidad total entre los meses del periodo (mínimo 1 mes).
+            El consumo de una refacción es la cantidad usada en reparaciones; el de un consumible, las salidas de existencia registradas en el catálogo.
+            El promedio mensual es una estimación: consumo entre los meses del periodo (mínimo 1 mes).
         </p>
     <?php else: ?>
         <p>Todavía no hay materiales registrados en reparaciones en este periodo.</p>
@@ -201,7 +214,7 @@ require_once '../includes/encabezado.php';
                             <tr>
                                 <td style="padding: 6px; width: 38%;"><?php echo htmlspecialchars($fila['nombre']); ?></td>
                                 <td style="padding: 6px;"><?php echo barra((float) $fila['reparaciones'], $maxMarca); ?></td>
-                                <td style="padding: 6px; white-space: nowrap;"><?php echo htmlspecialchars(formato_cantidad((float) $fila['cantidad'], $fila['unidad'])); ?></td>
+                                <td style="padding: 6px; white-space: nowrap;"><?php echo $fila['tipo'] === 'CONSUMIBLE' ? 'consumible' : htmlspecialchars(formato_cantidad((float) $fila['cantidad'], $fila['unidad'])); ?></td>
                             </tr>
                         <?php endforeach; ?>
                     </table>

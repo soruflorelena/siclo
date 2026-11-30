@@ -35,12 +35,29 @@ function unidades_material(): array
 {
     return [
         'PZA' => ['Pieza', 'pza'],
+        'ENV' => ['Envase (frasco, lata)', 'env'],
+        'PAQ' => ['Paquete', 'paq'],
         'ML'  => ['Mililitro', 'ml'],
         'L'   => ['Litro', 'l'],
         'G'   => ['Gramo', 'g'],
         'KG'  => ['Kilogramo', 'kg'],
         'M'   => ['Metro', 'm'],
     ];
+}
+
+/** Tipos de material: REFACCION se descuenta por cantidad en cada reparación; CONSUMIBLE solo se marca como usado. */
+function tipos_material(): array
+{
+    return [
+        'REFACCION'  => 'Refacción (parte)',
+        'CONSUMIBLE' => 'Consumible (insumo)',
+    ];
+}
+
+/** Las piezas, envases y paquetes se cuentan en enteros. */
+function unidad_es_entera(string $unidad): bool
+{
+    return in_array($unidad, ['PZA', 'ENV', 'PAQ'], true);
 }
 
 function abreviatura_unidad(string $unidad): string

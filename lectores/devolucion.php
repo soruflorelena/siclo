@@ -30,6 +30,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtUpdate = $pdo->prepare($sqlUpdate);
             $stmtUpdate->execute(['id' => $lector_id]);
 
+            $stmtReporte = $pdo->prepare("UPDATE reportes_falla
+                                             SET devolucion_fecha = CURRENT_TIMESTAMP,
+                                                 devolucion_rpe_recibe = :rpe_recibe,
+                                                 devolucion_usuario_id = :usuario_id,
+                                                 devolucion_detalles = :detalles
+                                           WHERE id = (SELECT x.id FROM reportes_falla x
+                                                        WHERE x.lector_id = :lector_id
+                                                          AND x.recepcion_fecha IS NOT NULL AND x.devolucion_fecha IS NULL
+                                                        ORDER BY x.creado_en DESC, x.id DESC LIMIT 1)");
+            $stmtReporte->execute([
+                'rpe_recibe' => $rpe_receptor,
+                'usuario_id' => $usuario_id,
+                'detalles'   => $detalles !== '' ? $detalles : null,
+                'lector_id'  => $lector_id
+            ]);
+
             $descripcion = "Equipo devuelto a operación. Entregado a RPE: $rpe_receptor. Detalles: " . ($detalles ?: 'Sin detalles adicionales');
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                              VALUES (:lector_id, 'DEVOLUCION_EQUIPO', :descripcion, :usuario_id)";

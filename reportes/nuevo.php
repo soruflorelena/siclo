@@ -8,6 +8,7 @@ if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'USUARIO') {
 }
 
 require_once '../config/base_datos.php';
+require_once '../includes/lectores.php';
 $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
@@ -20,7 +21,11 @@ try {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $folio = 'R-' . mt_rand(10000, 99999);
+    do {
+        $folio = 'R-' . mt_rand(10000, 99999);
+        $stmtFolio = $pdo->prepare("SELECT 1 FROM reportes_falla WHERE folio = :folio");
+        $stmtFolio->execute(['folio' => $folio]);
+    } while ($stmtFolio->fetchColumn());
     $centro_trabajo_id = $_POST['centro_trabajo_id'] ?? '';
     $falla = trim($_POST['falla'] ?? '');
     $numero_ticket = trim($_POST['numero_ticket'] ?? '');
@@ -75,6 +80,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $error = "El equipo con serie $serie pertenece a otro centro de trabajo y no se puede reportar desde el centro seleccionado. Solo un administrador puede cambiar el centro de un equipo.";
         } elseif ($lectorExistente && in_array($lectorExistente['estado'], ['PENDIENTE RECEPCION', 'EN REVISION', 'REPARADO'])) {
             $error = "El equipo con serie $serie ya tiene un reporte activo y actualmente se encuentra " . str_replace('_', ' ', $lectorExistente['estado']) . ". No se puede duplicar el reporte.";
+        } elseif (!$lectorExistente && $numero_etiqueta !== '' && etiqueta_en_uso($pdo, $numero_etiqueta)) {
+            $error = "La etiqueta $numero_etiqueta ya pertenece a otro equipo.";
         } else {
             try {
                 $pdo->beginTransaction();
@@ -85,7 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 if (!$lector) {
                     $rpe_sesion = $_SESSION['rpe'];
-                    $etiqueta_final = empty($numero_etiqueta) ? 'N/A' : $numero_etiqueta;
+                    $etiqueta_final = $numero_etiqueta !== '' ? $numero_etiqueta : null;
                     
                     $sqlNuevoLector = "INSERT INTO lectores (numero_serie, centro_trabajo_id, rpe_asociado, tipo_conector, numero_etiqueta, marca) 
                                     VALUES (:serie, :centro_trabajo_id, :rpe_sesion, :tipo_conector, :etiqueta, :marca)";

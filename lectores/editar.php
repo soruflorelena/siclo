@@ -10,6 +10,7 @@ if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'ADMINISTRADOR') {
 }
 
 require_once '../config/base_datos.php';
+require_once '../includes/lectores.php';
 $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
@@ -23,11 +24,13 @@ if (empty($lector_id)) {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $nuevo_rpe = trim($_POST['rpe_asociado'] ?? '');
     $nuevo_centro_id = $_POST['centro_trabajo_id'] ?? '';
-    $nueva_etiqueta = strtoupper(trim($_POST['numero_etiqueta'] ?? 'N/A'));
+    $nueva_etiqueta = strtoupper(trim($_POST['numero_etiqueta'] ?? ''));
     $usuario_id = $_SESSION['usuario_id'];
 
     if (empty($nuevo_rpe) || empty($nuevo_centro_id)) {
         $error = "El RPE y el Centro de Trabajo son obligatorios.";
+    } elseif ($nueva_etiqueta !== '' && etiqueta_en_uso($pdo, $nueva_etiqueta, (int) $lector_id)) {
+        $error = "La etiqueta $nueva_etiqueta ya pertenece a otro equipo.";
     } else {
         try {
             $pdo->beginTransaction();
@@ -43,7 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $stmtUpd->execute([
                 'rpe' => $nuevo_rpe,
                 'centro' => $nuevo_centro_id,
-                'etiqueta' => $nueva_etiqueta,
+                'etiqueta' => $nueva_etiqueta === '' ? null : $nueva_etiqueta,
                 'id' => $lector_id
             ]);
 
@@ -118,7 +121,7 @@ require_once '../includes/encabezado.php';
 
         <div class="campo">
             <label for="numero_etiqueta">Número de Etiqueta / Inventario</label>
-            <input type="text" id="numero_etiqueta" name="numero_etiqueta" value="<?php echo htmlspecialchars($lector['numero_etiqueta']); ?>" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
+            <input type="text" id="numero_etiqueta" name="numero_etiqueta" value="<?php echo htmlspecialchars($lector['numero_etiqueta'] ?? ''); ?>" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
         </div>
 
         <div class="campo">

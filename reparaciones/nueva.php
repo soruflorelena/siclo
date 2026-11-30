@@ -63,26 +63,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException('El equipo ya no está en revisión.');
             }
 
+            $stmtCiclo = $pdo->prepare("SELECT id FROM reportes_falla
+                                         WHERE lector_id = :id AND recepcion_fecha IS NOT NULL AND devolucion_fecha IS NULL
+                                         ORDER BY creado_en DESC, id DESC LIMIT 1");
+            $stmtCiclo->execute(['id' => $lector_id]);
+            $reporte_id = $stmtCiclo->fetchColumn() ?: null;
+
             $lista_materiales = [];
-            $stmtMat = $pdo->prepare("SELECT nombre, unidad FROM materiales WHERE id = :id AND activo = TRUE");
+            $stmtMat = $pdo->prepare("SELECT nombre, unidad, tipo, existencia FROM materiales
+                                       WHERE id = :id AND activo = TRUE FOR UPDATE");
+            $stmtDescuento = $pdo->prepare("UPDATE materiales SET existencia = existencia - :cantidad WHERE id = :id");
             foreach ($materiales as $id_material => $cantidad) {
                 $stmtMat->execute(['id' => $id_material]);
                 $material = $stmtMat->fetch();
                 if (!$material) {
                     throw new RuntimeException('Uno de los materiales elegidos ya no está disponible en el catálogo.');
                 }
-                if ($material['unidad'] === 'PZA' && fmod($cantidad, 1.0) !== 0.0) {
-                    throw new RuntimeException('"' . $material['nombre'] . '" se cuenta en piezas enteras.');
+                if ($material['tipo'] === 'CONSUMIBLE') {
+                    $materiales[$id_material] = 1;
+                    $lista_materiales[] = $material['nombre'];
+                    continue;
                 }
+                if (unidad_es_entera($material['unidad']) && fmod($cantidad, 1.0) !== 0.0) {
+                    throw new RuntimeException('"' . $material['nombre'] . '" se cuenta en unidades enteras.');
+                }
+                if ($cantidad > (float) $material['existencia']) {
+                    throw new RuntimeException('No hay existencia suficiente de "' . $material['nombre'] . '" (hay '
+                        . formato_cantidad((float) $material['existencia'], $material['unidad'])
+                        . '). Registra la entrada en el catálogo de materiales.');
+                }
+                $stmtDescuento->execute(['cantidad' => $cantidad, 'id' => $id_material]);
                 $lista_materiales[] = $material['nombre'] . ' (' . formato_cantidad($cantidad, $material['unidad']) . ')';
             }
 
             $stmtRep = $pdo->prepare("INSERT INTO reparaciones
-                    (lector_id, tecnico_id, resultado, diagnostico, trabajo_realizado, proveedor, folio_garantia)
-                    VALUES (:lector_id, :tecnico_id, :resultado, :diagnostico, :trabajo, :proveedor, :folio)
+                    (lector_id, reporte_id, tecnico_id, resultado, diagnostico, trabajo_realizado, proveedor, folio_garantia)
+                    VALUES (:lector_id, :reporte_id, :tecnico_id, :resultado, :diagnostico, :trabajo, :proveedor, :folio)
                     RETURNING id");
             $stmtRep->execute([
                 'lector_id'   => $lector_id,
+                'reporte_id'  => $reporte_id,
                 'tecnico_id'  => $usuario_id,
                 'resultado'   => $resultado,
                 'diagnostico' => $diagnostico,
@@ -155,7 +175,7 @@ try {
                               FROM lectores l
                              WHERE l.estado = 'EN REVISION'
                              ORDER BY l.numero_serie")->fetchAll();
-    $catalogo = $pdo->query("SELECT id, nombre, unidad FROM materiales WHERE activo = TRUE ORDER BY nombre")->fetchAll();
+    $catalogo = $pdo->query("SELECT id, nombre, unidad, tipo, existencia FROM materiales WHERE activo = TRUE ORDER BY nombre")->fetchAll();
 } catch (PDOException $e) {
     $error = 'Error al cargar los datos: ' . $e->getMessage();
 }
@@ -206,8 +226,8 @@ require_once '../includes/encabezado.php';
                 <select id="resultado" name="resultado" required>
                     <option value="">-- Seleccione --</option>
                     <option value="REPARADO">Reparado en TIC's</option>
-                    <option value="GARANTIA">Garantía</option>
-                    <option value="IRREPARABLE">Baja del equipo</option>
+                    <option value="GARANTIA">Reparado por garantía (ya regresó del proveedor)</option>
+                    <option value="IRREPARABLE">Irreparable (proponer baja)</option>
                 </select>
             </div>
 
@@ -251,6 +271,7 @@ require_once '../includes/encabezado.php';
 <script>
     const catalogo = <?php echo json_encode($catalogo, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     const abreviaturas = <?php echo json_encode($abreviaturas, JSON_UNESCAPED_UNICODE); ?>;
+    const enteras = ['PZA', 'ENV', 'PAQ'];
     const formulario = document.getElementById('form_reparacion');
 
     if (formulario) {
@@ -271,7 +292,8 @@ require_once '../includes/encabezado.php';
             sel.style.flex = '3';
             sel.add(new Option('-- Material --', ''));
             catalogo.forEach(function (m) {
-                sel.add(new Option(m.nombre + ' (' + abreviaturas[m.unidad] + ')', m.id));
+                const detalle = m.tipo === 'CONSUMIBLE' ? 'consumible' : abreviaturas[m.unidad];
+                sel.add(new Option(m.nombre + ' (' + detalle + ')', m.id));
             });
 
             const cant = document.createElement('input');
@@ -283,14 +305,23 @@ require_once '../includes/encabezado.php';
             cant.style.cssText = 'width: 90px; padding: 8px; box-sizing: border-box;';
 
             const unidad = document.createElement('span');
-            unidad.style.cssText = 'min-width: 30px; color: #555;';
+            unidad.style.cssText = 'min-width: 60px; color: #555; font-size: 0.85em;';
 
             sel.addEventListener('change', function () {
                 const m = catalogo.find(function (x) { return String(x.id) === sel.value; });
-                const entera = !m || m.unidad === 'PZA';
+                const consumible = m && m.tipo === 'CONSUMIBLE';
+                const entera = !m || enteras.indexOf(m.unidad) !== -1;
+                cant.style.display = consumible ? 'none' : '';
+                cant.value = '1';
                 cant.step = entera ? '1' : '0.01';
                 cant.min = entera ? '1' : '0.01';
-                unidad.textContent = m ? abreviaturas[m.unidad] : '';
+                if (!m) {
+                    unidad.textContent = '';
+                } else if (consumible) {
+                    unidad.textContent = 'solo se marca como usado';
+                } else {
+                    unidad.textContent = abreviaturas[m.unidad] + ' (hay ' + Number(m.existencia) + ')';
+                }
             });
 
             const quitar = document.createElement('button');

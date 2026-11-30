@@ -10,6 +10,7 @@ if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'ADMINISTRADOR') {
 }
 
 require_once '../config/base_datos.php';
+require_once '../includes/lectores.php';
 $pdo = obtener_conexion();
 $mensaje = '';
 $error = '';
@@ -22,15 +23,17 @@ try {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $numero_serie = trim($_POST['numero_serie']);
+    $numero_serie = strtoupper(trim($_POST['numero_serie']));
     $centro_trabajo_id = $_POST['centro_trabajo_id'];
     $rpe_asociado = trim($_POST['rpe_asociado']);
     $tipo_conector = $_POST['tipo_conector'];
-    $numero_etiqueta = trim($_POST['numero_etiqueta']);
+    $numero_etiqueta = strtoupper(trim($_POST['numero_etiqueta']));
     $marca = trim($_POST['marca']);
 
     if (empty($numero_serie) || empty($centro_trabajo_id) || empty($tipo_conector)) {
         $error = 'Por favor, llena los campos obligatorios.';
+    } elseif ($numero_etiqueta !== '' && etiqueta_en_uso($pdo, $numero_etiqueta)) {
+        $error = "La etiqueta $numero_etiqueta ya pertenece a otro equipo.";
     } else {
         try {
             $sql = "INSERT INTO lectores (numero_serie, foto_url, centro_trabajo_id, rpe_asociado, tipo_conector, numero_etiqueta, marca) 
@@ -47,7 +50,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
             $mensaje = 'Lector óptico registrado exitosamente.';
         } catch (PDOException $e) {
-            $error = 'Error al registrar: ' . $e->getMessage();
+            $error = ((string) $e->getCode() === '23505')
+                ? 'Ya existe un equipo con esa serie o etiqueta.'
+                : 'Error al registrar: ' . $e->getMessage();
         }
     }
 }

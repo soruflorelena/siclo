@@ -14,13 +14,14 @@ historial de cada equipo y los indicadores de operación.
 | Función | Usuario | Técnico | Administrador |
 |---|:---:|:---:|:---:|
 | Reportar fallas (con marcas sobre la imagen del lector) y ver su historial de reportes | ✔ | | |
+| Consultar el detalle de un reporte y exportar a PDF el formato de recepción y el de entrega | ✔ (los suyos) | ✔ | ✔ |
 | Consultar el inventario y el historial de cada equipo | | ✔ | ✔ |
 | Dar de alta y editar equipos (centro de trabajo y responsable) | | | ✔ |
 | Recibir equipo dañado | | ✔ | ✔ |
 | Registrar la reparación (con materiales o por garantía) o marcar el equipo como irreparable | | ✔ | |
 | Devolver equipo reparado | | ✔ | ✔ |
 | Dar de baja equipos | | | ✔ |
-| Catálogo de materiales | | ✔ | ✔ |
+| Catálogo de materiales (existencias, entradas y salidas) | | ✔ | ✔ |
 | Historial de reparaciones e indicadores de materiales | | ✔ | ✔ |
 | Historial general e indicadores generales | | | ✔ |
 
@@ -44,7 +45,14 @@ después de registrar su reparación.
 - La fecha de la falla puede ser anterior a hoy, pero no posterior.
 - El número de serie y el de etiqueta se guardan en mayúsculas; el número de ticket solo acepta números y es opcional.
 - Quien recibe el equipo en TIC es el usuario que tiene la sesión iniciada.
-- Cada material del catálogo tiene su propia unidad de medida (pieza, ml, l, g, kg, m).
+- El número de etiqueta (inventario) es único: dos equipos no pueden tener la misma etiqueta.
+- Los formatos de recepción y de entrega se generan desde el detalle del reporte con los datos disponibles
+  en ese momento (se completan al recibir el equipo y al entregarlo). Se exportan a PDF desde la ventana de
+  impresión del navegador (destino "Guardar como PDF").
+- Los materiales son de dos tipos: **refacción** (parte que se cambia; se registra la cantidad en la reparación y se
+  descuenta de la existencia) y **consumible** (alcohol, aire comprimido, paños; en la reparación solo se marca como
+  usado y la existencia baja con una salida cuando se termina un envase o se desecha una pieza).
+  Cada material tiene su unidad (pieza, envase, paquete, ml, l, g, kg, m).
 - Fechas y horas del sistema en UTC-6 (`config/base_datos.php`).
 
 ## Requisitos
@@ -77,22 +85,16 @@ Funcionan solo desde la terminal o desde `localhost` y están en `.gitignore`.
 
 ```
 config/         Conexión a PostgreSQL, carga del .env y zona horaria
-includes/       Encabezado, pie, estados, unidades y utilidades
+includes/       Encabezado, pie, estados, unidades, carga de reportes y estilos de los formatos
 lectores/       Inventario, alta, edición, recepción, devolución y baja
-reportes/       Reporte de falla, historial del usuario y detalle del daño
+reportes/       Reporte de falla, historial del usuario, detalle del reporte y formatos de recepción y entrega
 reparaciones/   Reparaciones, catálogo de materiales, historial e indicadores
 historial/      Historial general y por equipo
 img/            Imágenes de los conectores (USB y DB17)
 sql/            crear_base_datos.sql, esquema.sql, datos_iniciales.sql y migracion_actualizacion.sql
 ```
 
-## Seguridad 
+## Seguridad y respaldos
 
+- No subir al repositorio `.env`, respaldos de la base ni scripts con datos de usuarios.
 - Las contraseñas se guardan cifradas con `password_hash`.
-
-## Trabajo futuro
-
-- Historial de asignaciones de cada equipo (quién y en qué centro lo tuvo).
-- Importación masiva del inventario desde una hoja de cálculo.
-- Existencias de materiales con alerta de mínimo.
-- Despliegue en un servidor institucional.
