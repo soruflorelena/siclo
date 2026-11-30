@@ -86,9 +86,8 @@ img/            Imágenes de los conectores (USB y DB17)
 sql/            crear_base_datos.sql, esquema.sql, datos_iniciales.sql y migracion_actualizacion.sql
 ```
 
-## Seguridad y respaldos
+## Seguridad 
 
-- No subir al repositorio `.env`, respaldos de la base ni scripts con datos de usuarios.
 - Las contraseñas se guardan cifradas con `password_hash`.
 
 ## Trabajo futuro
