@@ -206,8 +206,8 @@ require_once '../includes/encabezado.php';
                 <select id="resultado" name="resultado" required>
                     <option value="">-- Seleccione --</option>
                     <option value="REPARADO">Reparado en TIC's</option>
-                    <option value="GARANTIA">Reparado por garantía (ya regresó del proveedor)</option>
-                    <option value="IRREPARABLE">Irreparable (proponer baja)</option>
+                    <option value="GARANTIA">Garantía</option>
+                    <option value="IRREPARABLE">Baja del equipo</option>
                 </select>
             </div>
 
