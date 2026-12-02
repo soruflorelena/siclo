@@ -2,7 +2,7 @@
 function roles_usuario(): array
 {
     return [
-        'USUARIO'       => 'Usuario (reporta fallas)',
+        'USUARIO'       => 'Usuario',
         'TECNICO'       => 'Técnico',
         'ADMINISTRADOR' => 'Administrador',
     ];

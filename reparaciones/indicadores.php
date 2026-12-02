@@ -169,7 +169,7 @@ require_once '../includes/encabezado.php';
         <?php endforeach; ?>
     </div>
 
-    <h3 style="color: #1a237e;">Materiales más utilizados (para abastecimiento)</h3>
+    <h3 style="color: #1a237e;">Materiales más utilizados</h3>
     <?php if ($topMateriales): ?>
         <table style="margin-bottom: 8px;">
             <thead>
