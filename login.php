@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (empty($rpe) || empty($contrasena)) {
         $error = 'Por favor, ingresa tu RPE y contraseña.';
     } else {
-        $sql = "SELECT id, rpe, nombre, contrasena_hash, rol FROM usuarios WHERE rpe = :rpe";
+        $sql = "SELECT id, rpe, nombre, contrasena_hash, rol FROM usuarios WHERE rpe = :rpe AND activo = TRUE";
         $stmt = $pdo->prepare($sql);
         $stmt->execute(['rpe' => $rpe]);
         $usuario = $stmt->fetch();

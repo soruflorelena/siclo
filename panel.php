@@ -46,6 +46,12 @@ require_once 'includes/encabezado.php';
                     <a href="reparaciones/indicadores.php" class="btn-panel btn-blue">Indicadores de Materiales</a>
                     <a href="reparaciones/materiales.php" class="btn-panel btn-teal">Catálogo de Materiales</a>
                 </div>
+
+                <div class="tarjeta-panel">
+                    <h4>Usuarios</h4>
+                    <a href="usuarios/listado.php" class="btn-panel btn-dark">Gestionar Usuarios</a>
+                    <a href="usuarios/nuevo.php" class="btn-panel btn-teal">Nuevo Usuario</a>
+                </div>
             <?php endif; ?>
 
             <?php if ($_SESSION['rol'] === 'TECNICO'): ?>

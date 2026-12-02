@@ -18,7 +18,5 @@ Thumbs.db
 # Análisis inicial
 analisis-inicial.md
 
-# Creación de usuarios
-crear_usuarios.php
-asignar_nombres.php
+# Respaldos de la base de datos
 respaldo.sql
