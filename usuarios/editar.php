@@ -90,7 +90,7 @@ require_once '../includes/encabezado.php';
         </div>
         <div class="campo">
             <label for="nombre">Nombre del trabajador *</label>
-            <input type="text" id="nombre" name="nombre" maxlength="150" required value="<?php echo htmlspecialchars($usuario['nombre'] ?? ''); ?>">
+            <input type="text" id="nombre" name="nombre" maxlength="150" required autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);" value="<?php echo htmlspecialchars($usuario['nombre'] ?? ''); ?>">
         </div>
         <div class="campo">
             <label for="rol">Rol *</label>
