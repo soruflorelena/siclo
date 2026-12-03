@@ -41,6 +41,8 @@ require_once 'includes/encabezado.php';
 ?>
 
 <div class="contenedor" style="max-width: 400px; margin: 50px auto;">
+    <img src="img/logo.png" alt="Gobierno de México - CFE" style="display: block; width: 100%; max-width: 320px; height: auto; margin: 0 auto 10px;">
+    <p style="text-align: center; color: #555; margin: 0 0 10px; font-size: 0.95em;">Sistema de Control de Lectores Ópticos</p>
     <h2 style="text-align: center;">Acceso al Sistema</h2>
 
     <?php if ($error): ?>

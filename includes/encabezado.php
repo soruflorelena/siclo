@@ -22,6 +22,8 @@ $titulo = $titulo_pagina ?? 'SICLO';
         /* Barra superior */
         header { background-color: #00796b; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
         header h1 { margin: 0; font-size: 24px; }
+        header .marca { display: flex; align-items: center; gap: 14px; }
+        header .marca img { height: 38px; width: auto; background: #fff; padding: 5px 10px; border-radius: 6px; display: block; }
         header .enlaces-header a { color: #ffcdd2; text-decoration: none; margin-left: 15px; }
         header .enlaces-header a:hover { text-decoration: underline; }
         
@@ -63,7 +65,10 @@ $titulo = $titulo_pagina ?? 'SICLO';
 <body>
 
     <header>
-        <div>
+        <div class="marca">
+            <?php if (isset($_SESSION['usuario_id'])): ?>
+                <img src="/img/logo.png" alt="Gobierno de México - CFE">
+            <?php endif; ?>
             <h1>SICLO</h1>
         </div>
         <div class="enlaces-header">

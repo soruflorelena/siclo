@@ -56,6 +56,10 @@ function casilla(bool $marcada, string $texto): string
     </div>
 
     <div class="hoja">
+        <div class="cabecera-formato">
+            <img src="../img/logo.png" alt="Gobierno de México - CFE">
+            <span><strong>FECHA:</strong> <?php echo h(fecha_corta($d['creado_en'])); ?></span>
+        </div>
         <p class="titulo">REPORTE DE FALLA DE LECTOR ÓPTICO PARA TERMINAL PORTÁTIL / TABLET</p>
         <p class="subtitulo">FORMATO DE ENTREGA DE EQUIPO PARA INGRESO A LABORATORIO DE TIC’S</p>
 

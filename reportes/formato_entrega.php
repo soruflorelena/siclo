@@ -37,6 +37,10 @@ $actividades = actividades_realizadas($reporte['reparaciones'], $d['devolucion_d
     </div>
 
     <div class="hoja">
+        <div class="cabecera-formato">
+            <img src="../img/logo.png" alt="Gobierno de México - CFE">
+            <span><strong>FECHA:</strong> <?php echo h(fecha_corta($entregado ? $d['devolucion_fecha'] : date('Y-m-d'))); ?></span>
+        </div>
         <p class="identificacion">
             Folio <?php echo h($d['folio']); ?> · Serie <?php echo h($d['numero_serie']); ?>
             <?php if (!empty($d['numero_etiqueta'])): ?> · Inventario <?php echo h($d['numero_etiqueta']); ?><?php endif; ?>
