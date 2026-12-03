@@ -34,7 +34,7 @@ function cargar_reporte(PDO $pdo, string $folio): ?array
                              JOIN usuarios u ON u.id = r.usuario_id
                              LEFT JOIN usuarios ur ON ur.id = r.recepcion_usuario_id
                              LEFT JOIN usuarios ud ON ud.id = r.devolucion_usuario_id
-                             LEFT JOIN usuarios ue ON ue.rpe = r.recepcion_rpe_entrega
+                             LEFT JOIN usuarios ue ON UPPER(ue.rpe) = UPPER(r.recepcion_rpe_entrega)
                              LEFT JOIN usuarios uc ON uc.rpe = r.devolucion_rpe_recibe
                             WHERE r.folio = :folio");
     $stmt->execute(['folio' => $folio]);

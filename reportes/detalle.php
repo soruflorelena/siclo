@@ -67,8 +67,8 @@ require_once '../includes/encabezado.php';
     <?php if (!empty($d['recepcion_fecha'])): ?>
         <table>
             <tr><th style="width: 30%; text-align: left;">Fecha de recepción</th><td><?php echo h(fecha_corta($d['recepcion_fecha'], true)); ?></td></tr>
-            <tr><th style="text-align: left;">Entregó el equipo</th><td><?php echo h(nombre_o_rpe($d['nombre_entrega'], $d['recepcion_rpe_entrega'])); ?> (RPE <?php echo h($d['recepcion_rpe_entrega']); ?>)</td></tr>
-            <tr><th style="text-align: left;">Recibió en TIC</th><td><?php echo h(nombre_o_rpe($d['nombre_recibe_tic'], $d['rpe_recibe_tic'])); ?></td></tr>
+            <tr><th style="text-align: left;">Recibió en TIC</th><td><?php echo h(nombre_o_rpe($d['nombre_entrega'], $d['recepcion_rpe_entrega'])); ?> (RPE <?php echo h($d['recepcion_rpe_entrega']); ?>)</td></tr>
+            <tr><th style="text-align: left;">Registró en el sistema</th><td><?php echo h(nombre_o_rpe($d['nombre_recibe_tic'], $d['rpe_recibe_tic'])); ?></td></tr>
         </table>
     <?php else: ?>
         <p>Pendiente de recepción.</p>

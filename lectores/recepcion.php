@@ -16,11 +16,17 @@ $error = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $lector_id = $_POST['lector_id'] ?? '';
-    $rpe_entrega = trim($_POST['rpe_entrega'] ?? '');
+    $rpe_entrega = strtoupper(trim($_POST['rpe_entrega'] ?? ''));
     $usuario_id = $_SESSION['usuario_id'];
+
+    // El RPE de quien entrega debe pertenecer a un usuario activo del sistema
+    $stmtRpe = $pdo->prepare("SELECT 1 FROM usuarios WHERE UPPER(rpe) = :rpe AND activo = TRUE");
+    $stmtRpe->execute(['rpe' => $rpe_entrega]);
 
     if (empty($lector_id) || empty($rpe_entrega)) {
         $error = "Por favor selecciona un equipo e ingresa el RPE de quien lo entrega.";
+    } elseif (!$stmtRpe->fetchColumn()) {
+        $error = "El RPE $rpe_entrega no está registrado en el sistema (o el usuario está desactivado). Verifica el RPE.";
     } else {
         try {
             $pdo->beginTransaction();
@@ -42,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'lector_id'   => $lector_id
             ]);
 
-            $descripcion = "Equipo recibido físicamente en TIC's. Entregó (RPE): $rpe_entrega. Recibió (RPE): " . $_SESSION['rpe'] . ".";
+            $descripcion = "Equipo recibido físicamente en TIC's. Recibió (RPE): $rpe_entrega. Registró (RPE): " . $_SESSION['rpe'] . ".";
             $sqlHistorial = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                              VALUES (:lector_id, 'RECEPCION_EQUIPO', :descripcion, :usuario_id)";
             $stmtHistorial = $pdo->prepare($sqlHistorial);
@@ -64,7 +70,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 try {
-    $stmtPendientes = $pdo->query("SELECT id, numero_serie FROM lectores WHERE estado = 'PENDIENTE RECEPCION' ORDER BY creado_en ASC");
+    $stmtPendientes = $pdo->query("SELECT l.id, l.numero_serie,
+                                          (SELECT u.rpe FROM reportes_falla r JOIN usuarios u ON u.id = r.usuario_id
+                                            WHERE r.lector_id = l.id AND r.recepcion_fecha IS NULL
+                                            ORDER BY r.creado_en DESC, r.id DESC LIMIT 1) AS rpe_reporta
+                                     FROM lectores l WHERE l.estado = 'PENDIENTE RECEPCION' ORDER BY l.creado_en ASC");
     $pendientes = $stmtPendientes->fetchAll();
 } catch (PDOException $e) {
     $error = "Error al cargar equipos: " . $e->getMessage();
@@ -92,7 +102,8 @@ require_once '../includes/encabezado.php';
                 <select id="lector_id" name="lector_id" required>
                     <option value="">-- Seleccione el equipo que acaba de recibir --</option>
                     <?php foreach ($pendientes as $equipo): ?>
-                        <option value="<?php echo $equipo['id']; ?>">
+                        <option value="<?php echo $equipo['id']; ?>" data-rpe="<?php echo htmlspecialchars((string) $equipo['rpe_reporta']); ?>"
+                                <?php echo (string) ($_POST['lector_id'] ?? '') === (string) $equipo['id'] && $error ? 'selected' : ''; ?>>
                             Serie: <?php echo htmlspecialchars($equipo['numero_serie']); ?>
                         </option>
                     <?php endforeach; ?>
@@ -100,10 +111,11 @@ require_once '../includes/encabezado.php';
             </div> 
 
             <div class="campo">
-                <label for="rpe_entrega">RPE de quien entrega el equipo físico (Responsable de Entrega) *</label>
+                <label for="rpe_entrega">RPE de quien recibe el equipo en TIC's *</label>
                 <input type="text" id="rpe_entrega" name="rpe_entrega" 
                        maxlength="5" minlength="5" 
-                       pattern="^[A-Za-z0-9]{5}$"
+                       pattern="^[A-Za-z0-9]{5}$" required
+                       value="<?php echo htmlspecialchars($error ? ($_POST['rpe_entrega'] ?? '') : ($_SESSION['rpe'] ?? '')); ?>"
                        style="text-transform: uppercase;" 
                        onkeyup="this.value = this.value.toUpperCase();">
             </div>

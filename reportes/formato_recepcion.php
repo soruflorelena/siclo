@@ -20,15 +20,11 @@ if (!$reporte || !puede_ver_reporte($reporte['datos'])) {
 $d = $reporte['datos'];
 
 $recibido = !empty($d['recepcion_fecha']);
-if ($recibido) {
-    $entrega_fecha = fecha_corta($d['recepcion_fecha']);
-    $entrega_rpe = (string) $d['recepcion_rpe_entrega'];
-    $entrega_nombre = (string) $d['nombre_entrega'];
-} else {
-    $entrega_fecha = '';
-    $entrega_rpe = $d['rpe_reporta'];
-    $entrega_nombre = (string) $d['nombre_reporta'];
-}
+// Responsable de entrega: siempre quien hizo el reporte, con la fecha del reporte.
+// Los datos de quien recibe en TIC van en la sección "Recepción en TIC's".
+$entrega_fecha = fecha_corta($d['creado_en']);
+$entrega_rpe = (string) $d['rpe_reporta'];
+$entrega_nombre = (string) $d['nombre_reporta'];
 
 $marcas_por_conector = [
     'USB'  => ['Jeda TTR', 'Microtex/Electronics'],
@@ -58,7 +54,6 @@ function casilla(bool $marcada, string $texto): string
     <div class="hoja">
         <div class="cabecera-formato">
             <img src="../img/logo.png" alt="Gobierno de México - CFE">
-            <span><strong>FECHA:</strong> <?php echo h(fecha_corta($d['creado_en'])); ?></span>
         </div>
         <p class="titulo">REPORTE DE FALLA DE LECTOR ÓPTICO PARA TERMINAL PORTÁTIL / TABLET</p>
         <p class="subtitulo">FORMATO DE ENTREGA DE EQUIPO PARA INGRESO A LABORATORIO DE TIC’S</p>
@@ -141,7 +136,7 @@ function casilla(bool $marcada, string $texto): string
 
         <div class="barra">RECEPCIÓN EN TIC’S</div>
         <div class="campo-linea"><span>FECHA:</span><span><?php echo h(fecha_corta($d['recepcion_fecha'])); ?></span></div>
-        <div class="campo-linea"><span>NOMBRE:</span><span><?php echo h($recibido ? nombre_o_rpe($d['nombre_recibe_tic'], $d['rpe_recibe_tic']) : ''); ?></span></div>
+        <div class="campo-linea"><span>NOMBRE:</span><span><?php echo h($recibido ? nombre_o_rpe($d['nombre_entrega'], $d['recepcion_rpe_entrega']) : ''); ?></span></div>
         <div class="campo-linea"><span>FIRMA:</span><span></span></div>
     </div>
 
