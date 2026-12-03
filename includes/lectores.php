@@ -7,7 +7,7 @@ function etiqueta_en_uso(PDO $pdo, string $etiqueta, ?int $excluir_lector_id = n
     return (bool) $stmt->fetchColumn();
 }
 
-/** Cierra la asignación vigente del equipo (si existe) y abre una nueva con el centro y responsable indicados. */
+/** Cierra la asignación vigente del equipo (si existe) y abre una nueva con el centro indicado. */
 function registrar_asignacion(PDO $pdo, int $lector_id, int $centro_id, ?string $rpe, ?int $usuario_id): void
 {
     $cierra = $pdo->prepare("UPDATE asignaciones SET hasta = CURRENT_TIMESTAMP WHERE lector_id = :lector_id AND hasta IS NULL");

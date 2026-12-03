@@ -72,41 +72,46 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } elseif ($fecha_falla > $hoy) {
         $error = 'La fecha de la falla no puede ser posterior a hoy.';
     } else {
-        $stmtVerificar = $pdo->prepare("SELECT estado, centro_trabajo_id FROM lectores WHERE numero_serie = :serie");
+        $stmtVerificar = $pdo->prepare("SELECT estado, centro_trabajo_id FROM lectores WHERE UPPER(numero_serie) = :serie");
         $stmtVerificar->execute(['serie' => $serie]);
         $lectorExistente = $stmtVerificar->fetch();
+
+        $serie_de_etiqueta = null;
+        if (!$lectorExistente && $numero_etiqueta !== '') {
+            $stmtEtiqueta = $pdo->prepare("SELECT numero_serie FROM lectores WHERE UPPER(numero_etiqueta) = :etiqueta LIMIT 1");
+            $stmtEtiqueta->execute(['etiqueta' => $numero_etiqueta]);
+            $serie_de_etiqueta = $stmtEtiqueta->fetchColumn() ?: null;
+        }
 
         if ($lectorExistente && (int) $lectorExistente['centro_trabajo_id'] !== (int) $centro_trabajo_id) {
             $error = "El equipo con serie $serie pertenece a otro centro de trabajo y no se puede reportar desde el centro seleccionado. Solo un administrador puede cambiar el centro de un equipo.";
         } elseif ($lectorExistente && in_array($lectorExistente['estado'], ['PENDIENTE RECEPCION', 'EN REVISION', 'REPARADO'])) {
             $error = "El equipo con serie $serie ya tiene un reporte activo y actualmente se encuentra " . str_replace('_', ' ', $lectorExistente['estado']) . ". No se puede duplicar el reporte.";
-        } elseif (!$lectorExistente && $numero_etiqueta !== '' && etiqueta_en_uso($pdo, $numero_etiqueta)) {
-            $error = "La etiqueta $numero_etiqueta ya pertenece a otro equipo.";
+        } elseif ($serie_de_etiqueta !== null) {
+            $error = "La etiqueta $numero_etiqueta pertenece al equipo con serie $serie_de_etiqueta. Si es ese equipo, escribe la serie $serie_de_etiqueta; si no, revisa la etiqueta.";
         } else {
             try {
                 $pdo->beginTransaction();
 
-                $stmtLector = $pdo->prepare("SELECT id FROM lectores WHERE numero_serie = :serie LIMIT 1");
+                $stmtLector = $pdo->prepare("SELECT id FROM lectores WHERE UPPER(numero_serie) = :serie LIMIT 1");
                 $stmtLector->execute(['serie' => $serie]);
                 $lector = $stmtLector->fetch();
 
                 if (!$lector) {
-                    $rpe_sesion = $_SESSION['rpe'];
                     $etiqueta_final = $numero_etiqueta !== '' ? $numero_etiqueta : null;
                     
-                    $sqlNuevoLector = "INSERT INTO lectores (numero_serie, centro_trabajo_id, rpe_asociado, tipo_conector, numero_etiqueta, marca) 
-                                    VALUES (:serie, :centro_trabajo_id, :rpe_sesion, :tipo_conector, :etiqueta, :marca)";
+                    $sqlNuevoLector = "INSERT INTO lectores (numero_serie, centro_trabajo_id, tipo_conector, numero_etiqueta, marca) 
+                                    VALUES (:serie, :centro_trabajo_id, :tipo_conector, :etiqueta, :marca)";
                     $stmtNuevo = $pdo->prepare($sqlNuevoLector);
                     $stmtNuevo->execute([
                         'serie' => $serie,
                         'centro_trabajo_id' => $centro_trabajo_id,
-                        'rpe_sesion' => $rpe_sesion,
                         'tipo_conector' => $tipo_conector,
                         'etiqueta' => $etiqueta_final,
                         'marca' => $marca
                     ]);
                     $lector_id = $pdo->lastInsertId();
-                    registrar_asignacion($pdo, (int) $lector_id, (int) $centro_trabajo_id, $rpe_sesion, (int) $usuario_id); 
+                    registrar_asignacion($pdo, (int) $lector_id, (int) $centro_trabajo_id, null, (int) $usuario_id); 
                     
                     $sqlHistorialAlta = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                                          VALUES (:lector_id, 'ALTA_AUTOMATICA', 'Alta automática al reportar falla', :usuario_id)";
@@ -205,7 +210,8 @@ require_once '../includes/encabezado.php';
         </div>
         <div class="campo">
             <label for="serie">Número de Serie del Lector *</label>
-            <input type="text" id="serie" name="serie" placeholder="Ingrese la serie exacta" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);" required>
+            <input type="text" id="serie" name="serie" placeholder="Ingrese la serie exacta" value="<?php echo $error ? htmlspecialchars($serie ?? '') : ''; ?>" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);" required>
+            <small id="info_equipo" style="display: block; margin-top: 4px;"></small>
         </div>
         <div class="campo">
             <label for="tipo_conector">Tipo de Conector</label>
@@ -369,7 +375,7 @@ require_once '../includes/encabezado.php';
 
         <div class="campo">
             <label for="numero_etiqueta">Número de Etiqueta</label>
-            <input type="text" id="numero_etiqueta" name="numero_etiqueta" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
+            <input type="text" id="numero_etiqueta" name="numero_etiqueta" value="<?php echo $error ? htmlspecialchars($numero_etiqueta ?? '') : ''; ?>" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
         </div>
         <div class="campo">
             <label for="centro_trabajo_id">Centro de Trabajo *</label>
@@ -390,6 +396,59 @@ require_once '../includes/encabezado.php';
         </div>
         <button type="submit">Registrar Falla</button>
     </form>
+    <script>
+    // Si el equipo ya está registrado (por serie o por etiqueta), se llenan sus datos
+    (function () {
+        const campoSerie = document.getElementById('serie');
+        const campoEtiqueta = document.getElementById('numero_etiqueta');
+        const info = document.getElementById('info_equipo');
+        const marcasLista = ['Jeda TTR', 'Microtex/Electronics', 'Davad', 'Intelliprobe'];
+
+        function buscar(param, valor) {
+            valor = valor.trim();
+            if (valor === '') { info.textContent = ''; return; }
+            fetch('buscar_lector.php?' + param + '=' + encodeURIComponent(valor))
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                    if (!d.encontrado) {
+                        if (param === 'serie') {
+                            info.style.color = '#555';
+                            info.textContent = 'Equipo no registrado: se dará de alta al enviar el reporte.';
+                        }
+                        return;
+                    }
+                    campoSerie.value = d.numero_serie;
+                    campoEtiqueta.value = d.numero_etiqueta || '';
+                    const conector = document.getElementById('tipo_conector');
+                    if (d.tipo_conector && conector.value !== d.tipo_conector) {
+                        conector.value = d.tipo_conector;
+                        conector.dispatchEvent(new Event('change'));
+                    }
+                    const marca = document.getElementById('marca');
+                    if (d.marca) {
+                        if (marcasLista.indexOf(d.marca) !== -1) {
+                            marca.value = d.marca;
+                            mostrarCajaOtraMarca(d.marca);
+                        } else {
+                            marca.value = 'Otro';
+                            mostrarCajaOtraMarca('Otro');
+                            document.getElementById('otra_marca').value = d.marca;
+                        }
+                    }
+                    document.getElementById('centro_trabajo_id').value = d.centro_trabajo_id;
+                    info.style.color = '#2e7d32';
+                    info.textContent = 'Equipo registrado: serie ' + d.numero_serie
+                        + (d.numero_etiqueta ? ', etiqueta ' + d.numero_etiqueta : '') + ' (' + d.centro + ').';
+                })
+                .catch(function () {});
+        }
+
+        campoSerie.addEventListener('change', function () { buscar('serie', this.value); });
+        campoEtiqueta.addEventListener('change', function () {
+            if (this.value.trim() !== '') { buscar('etiqueta', this.value); }
+        });
+    })();
+    </script>
 </div>
 
 <?php require_once '../includes/pie.php'; ?>

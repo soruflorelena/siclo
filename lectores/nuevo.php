@@ -25,7 +25,6 @@ try {
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $numero_serie = strtoupper(trim($_POST['numero_serie']));
     $centro_trabajo_id = $_POST['centro_trabajo_id'];
-    $rpe_asociado = trim($_POST['rpe_asociado']);
     $tipo_conector = $_POST['tipo_conector'];
     $numero_etiqueta = strtoupper(trim($_POST['numero_etiqueta']));
     $marca = trim($_POST['marca']);
@@ -37,19 +36,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         try {
             $pdo->beginTransaction();
-            $sql = "INSERT INTO lectores (numero_serie, foto_url, centro_trabajo_id, rpe_asociado, tipo_conector, numero_etiqueta, marca) 
-                    VALUES (:numero_serie, :foto_url, :centro_trabajo_id, :rpe_asociado, :tipo_conector, :numero_etiqueta, :marca) RETURNING id";
+            $sql = "INSERT INTO lectores (numero_serie, foto_url, centro_trabajo_id, tipo_conector, numero_etiqueta, marca) 
+                    VALUES (:numero_serie, :foto_url, :centro_trabajo_id, :tipo_conector, :numero_etiqueta, :marca) RETURNING id";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 'numero_serie' => $numero_serie,
                 'foto_url' => empty($foto_url) ? null : $foto_url,
                 'centro_trabajo_id' => $centro_trabajo_id,
-                'rpe_asociado' => empty($rpe_asociado) ? null : $rpe_asociado,
                 'tipo_conector' => $tipo_conector,
                 'numero_etiqueta' => empty($numero_etiqueta) ? null : $numero_etiqueta,
                 'marca' => empty($marca) ? null : $marca
             ]);
-            registrar_asignacion($pdo, (int) $stmt->fetchColumn(), (int) $centro_trabajo_id, $rpe_asociado, (int) $_SESSION['usuario_id']);
+            registrar_asignacion($pdo, (int) $stmt->fetchColumn(), (int) $centro_trabajo_id, null, (int) $_SESSION['usuario_id']);
             $pdo->commit();
             $mensaje = 'Lector óptico registrado exitosamente.';
         } catch (PDOException $e) {
@@ -134,16 +132,6 @@ require_once '../includes/encabezado.php';
                     <option value="<?php echo $centro['id']; ?>"><?php echo htmlspecialchars($centro['nombre']); ?></option>
                 <?php endforeach; ?>
             </select>
-        </div>
-        <div class="campo">
-            <label for="rpe_asociado">RPE del Trabajador Asociado</label>
-            <input type="text" id="rpe_asociado" name="rpe_asociado" 
-                   value="<?php echo htmlspecialchars($lector['rpe_asociado'] ?? ''); ?>" 
-                   maxlength="5" minlength="5" 
-                   pattern="^[A-Za-z0-9]{5}$" 
-                   style="text-transform: uppercase;" 
-                   onkeyup="this.value = this.value.toUpperCase();" 
-                   required>
         </div>
         <div class="campo">
             <label for="numero_etiqueta">Número de Etiqueta / Inventario</label>

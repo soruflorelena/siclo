@@ -67,7 +67,6 @@ require_once '../includes/encabezado.php';
         <thead>
             <tr>
                 <th>Centro de trabajo</th>
-                <th>Responsable (RPE)</th>
                 <th>Desde</th>
                 <th>Hasta</th>
                 <th>Registró</th>
@@ -78,21 +77,13 @@ require_once '../includes/encabezado.php';
                 <?php foreach ($asignaciones as $asig): ?>
                     <tr>
                         <td><?php echo htmlspecialchars($asig['centro']); ?></td>
-                        <td>
-                            <?php if (!empty($asig['rpe_asociado'])): ?>
-                                <?php echo htmlspecialchars($asig['rpe_asociado']); ?>
-                                <?php if (!empty($asig['nombre_responsable'])): ?><br><small><?php echo htmlspecialchars($asig['nombre_responsable']); ?></small><?php endif; ?>
-                            <?php else: ?>
-                                Sin responsable
-                            <?php endif; ?>
-                        </td>
                         <td style="white-space: nowrap;"><?php echo date('d/m/Y H:i', strtotime($asig['desde'])); ?></td>
                         <td style="white-space: nowrap;"><?php echo $asig['hasta'] ? date('d/m/Y H:i', strtotime($asig['hasta'])) : '<strong>Vigente</strong>'; ?></td>
                         <td><?php echo htmlspecialchars($asig['registro'] ?? 'Sistema'); ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="5" style="text-align: center;">Sin asignaciones registradas.</td></tr>
+                <tr><td colspan="4" style="text-align: center;">Sin asignaciones registradas.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>

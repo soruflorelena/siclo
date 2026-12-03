@@ -22,37 +22,34 @@ if (empty($lector_id)) {
 }
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-    $nuevo_rpe = trim($_POST['rpe_asociado'] ?? '');
     $nuevo_centro_id = $_POST['centro_trabajo_id'] ?? '';
     $nueva_etiqueta = strtoupper(trim($_POST['numero_etiqueta'] ?? ''));
     $usuario_id = $_SESSION['usuario_id'];
 
-    if (empty($nuevo_rpe) || empty($nuevo_centro_id)) {
-        $error = "El RPE y el Centro de Trabajo son obligatorios.";
+    if (empty($nuevo_centro_id)) {
+        $error = "El Centro de Trabajo es obligatorio.";
     } elseif ($nueva_etiqueta !== '' && etiqueta_en_uso($pdo, $nueva_etiqueta, (int) $lector_id)) {
         $error = "La etiqueta $nueva_etiqueta ya pertenece a otro equipo.";
     } else {
         try {
             $pdo->beginTransaction();
 
-            $stmtLectorAnt = $pdo->prepare("SELECT rpe_asociado, centro_trabajo_id, numero_serie FROM lectores WHERE id = :id");
+            $stmtLectorAnt = $pdo->prepare("SELECT centro_trabajo_id, numero_serie FROM lectores WHERE id = :id");
             $stmtLectorAnt->execute(['id' => $lector_id]);
             $lectorAnterior = $stmtLectorAnt->fetch();
 
             $sqlUpd = "UPDATE lectores 
-                       SET rpe_asociado = :rpe, centro_trabajo_id = :centro, numero_etiqueta = :etiqueta 
+                       SET rpe_asociado = NULL, centro_trabajo_id = :centro, numero_etiqueta = :etiqueta 
                        WHERE id = :id";
             $stmtUpd = $pdo->prepare($sqlUpd);
             $stmtUpd->execute([
-                'rpe' => $nuevo_rpe,
                 'centro' => $nuevo_centro_id,
                 'etiqueta' => $nueva_etiqueta === '' ? null : $nueva_etiqueta,
                 'id' => $lector_id
             ]);
 
-            if ((int) $lectorAnterior['centro_trabajo_id'] !== (int) $nuevo_centro_id
-                || (string) $lectorAnterior['rpe_asociado'] !== $nuevo_rpe) {
-                registrar_asignacion($pdo, (int) $lector_id, (int) $nuevo_centro_id, $nuevo_rpe, (int) $usuario_id);
+            if ((int) $lectorAnterior['centro_trabajo_id'] !== (int) $nuevo_centro_id) {
+                registrar_asignacion($pdo, (int) $lector_id, (int) $nuevo_centro_id, null, (int) $usuario_id);
             }
 
             $stmtNombreCentro = $pdo->prepare("SELECT nombre FROM centros_trabajo WHERE id = :id");
@@ -64,7 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 ? "Centro de trabajo sin cambios: $centro_nuevo."
                 : "Cambio de centro de trabajo: de $centro_anterior a $centro_nuevo.";
 
-            $descripcion = "Datos actualizados. Nuevo responsable (RPE): $nuevo_rpe. (RPE anterior: " . $lectorAnterior['rpe_asociado'] . "). " . $texto_centro;
+            $descripcion = "Datos actualizados. " . $texto_centro;
             $sqlHist = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                         VALUES (:lector_id, 'EDICION_EQUIPO', :descripcion, :usuario_id)";
             $stmtHist = $pdo->prepare($sqlHist);
@@ -127,17 +124,6 @@ require_once '../includes/encabezado.php';
         <div class="campo">
             <label for="numero_etiqueta">Número de Etiqueta / Inventario</label>
             <input type="text" id="numero_etiqueta" name="numero_etiqueta" value="<?php echo htmlspecialchars($lector['numero_etiqueta'] ?? ''); ?>" autocapitalize="characters" oninput="var s = this.selectionStart, e = this.selectionEnd; this.value = this.value.toUpperCase(); this.setSelectionRange(s, e);">
-        </div>
-
-        <div class="campo">
-            <label for="rpe_asociado">RPE del Trabajador Responsable *</label>
-            <input type="text" id="rpe_asociado" name="rpe_asociado" 
-                   value="<?php echo htmlspecialchars($lector['rpe_asociado'] ?? ''); ?>" 
-                   maxlength="5" minlength="5" 
-                   pattern="^[A-Za-z0-9]{5}$" 
-                   style="text-transform: uppercase;" 
-                   onkeyup="this.value = this.value.toUpperCase();" 
-                   required>
         </div>
 
         <div class="campo">
