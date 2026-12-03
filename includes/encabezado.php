@@ -23,7 +23,16 @@ $titulo = $titulo_pagina ?? 'SICLO';
         header { background-color: #00796b; color: white; padding: 15px 20px; display: flex; justify-content: space-between; align-items: center; }
         header h1 { margin: 0; font-size: 24px; }
         header .marca { display: flex; align-items: center; gap: 14px; }
-        header .marca img { height: 38px; width: auto; background: #fff; padding: 5px 10px; border-radius: 6px; display: block; }
+        header .marca img { height: 34px; width: auto; display: block; }
+        header .marca .separador { width: 1px; align-self: stretch; background: rgba(255,255,255,0.45); margin: 2px 0; }
+        header .marca .titulo-sistema { display: flex; flex-direction: column; line-height: 1.1; }
+        header .marca .titulo-sistema small { font-size: 12px; opacity: 0.85; letter-spacing: 0.3px; }
+        @media (max-width: 600px) {
+            header { flex-wrap: wrap; gap: 10px; padding: 12px 15px; }
+            header .marca .titulo-sistema small { display: none; }
+            header .enlaces-header { font-size: 14px; }
+            header .enlaces-header a { margin-left: 10px; }
+        }
         header .enlaces-header a { color: #ffcdd2; text-decoration: none; margin-left: 15px; }
         header .enlaces-header a:hover { text-decoration: underline; }
         
@@ -67,9 +76,15 @@ $titulo = $titulo_pagina ?? 'SICLO';
     <header>
         <div class="marca">
             <?php if (isset($_SESSION['usuario_id'])): ?>
-                <img src="/img/logo.png" alt="Gobierno de México - CFE">
+                <img src="/img/logo_cfe_blanco.png" alt="CFE">
+                <span class="separador"></span>
             <?php endif; ?>
-            <h1>SICLO</h1>
+            <div class="titulo-sistema">
+                <h1>SICLO</h1>
+                <?php if (isset($_SESSION['usuario_id'])): ?>
+                    <small>Control de Lectores Ópticos</small>
+                <?php endif; ?>
+            </div>
         </div>
         <div class="enlaces-header">
             <?php if (isset($_SESSION['usuario_id'])): ?>
