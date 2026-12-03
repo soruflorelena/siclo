@@ -111,11 +111,14 @@ CREATE TABLE IF NOT EXISTS materiales (
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS unidad VARCHAR(5) NOT NULL DEFAULT 'PZA';
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS tipo VARCHAR(12) NOT NULL DEFAULT 'REFACCION';
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS existencia NUMERIC(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS minimo NUMERIC(10,2) NOT NULL DEFAULT 0;
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_unidad_check;
 ALTER TABLE materiales ADD CONSTRAINT materiales_unidad_check
     CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M'));
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_tipo_check;
 ALTER TABLE materiales ADD CONSTRAINT materiales_tipo_check CHECK (tipo IN ('REFACCION', 'CONSUMIBLE'));
+ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_minimo_check;
+ALTER TABLE materiales ADD CONSTRAINT materiales_minimo_check CHECK (minimo >= 0);
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_existencia_check;
 ALTER TABLE materiales ADD CONSTRAINT materiales_existencia_check CHECK (existencia >= 0);
 
@@ -162,6 +165,24 @@ CREATE TABLE IF NOT EXISTS reparacion_materiales (
     UNIQUE (reparacion_id, material_id)
 );
 ALTER TABLE reparacion_materiales ALTER COLUMN cantidad TYPE NUMERIC(10,2);
+
+-- Historial de asignaciones de cada equipo (centro y responsable); se toma como punto de partida la asignación actual
+CREATE TABLE IF NOT EXISTS asignaciones (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lector_id BIGINT NOT NULL REFERENCES lectores(id),
+    centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
+    rpe_asociado VARCHAR(30),
+    desde TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hasta TIMESTAMPTZ,
+    usuario_id BIGINT REFERENCES usuarios(id)
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_asignaciones_vigente ON asignaciones(lector_id) WHERE hasta IS NULL;
+CREATE INDEX IF NOT EXISTS idx_asignaciones_lector ON asignaciones(lector_id);
+
+INSERT INTO asignaciones (lector_id, centro_trabajo_id, rpe_asociado, desde)
+SELECT l.id, l.centro_trabajo_id, l.rpe_asociado, l.creado_en
+  FROM lectores l
+ WHERE NOT EXISTS (SELECT 1 FROM asignaciones a WHERE a.lector_id = l.id);
 
 -- Índices
 CREATE UNIQUE INDEX IF NOT EXISTS ux_materiales_nombre ON materiales (LOWER(nombre));

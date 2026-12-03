@@ -35,6 +35,17 @@ try {
     $stmtHistorial->execute(['lector_id' => $lector_id]);
     $movimientos = $stmtHistorial->fetchAll();
 
+    $stmtAsignaciones = $pdo->prepare("SELECT a.desde, a.hasta, c.nombre AS centro, a.rpe_asociado,
+                                              uu.nombre AS nombre_responsable, ur.rpe AS registro
+                                         FROM asignaciones a
+                                         JOIN centros_trabajo c ON c.id = a.centro_trabajo_id
+                                         LEFT JOIN usuarios uu ON uu.rpe = a.rpe_asociado
+                                         LEFT JOIN usuarios ur ON ur.id = a.usuario_id
+                                        WHERE a.lector_id = :lector_id
+                                        ORDER BY a.desde DESC, a.id DESC");
+    $stmtAsignaciones->execute(['lector_id' => $lector_id]);
+    $asignaciones = $stmtAsignaciones->fetchAll();
+
 } catch (PDOException $e) {
     die("Error en la base de datos: " . $e->getMessage());
 }
@@ -51,6 +62,42 @@ require_once '../includes/encabezado.php';
         <p style="margin: 5px 0 0 0;">Estado Actual: <strong><?php echo htmlspecialchars(ucwords(strtolower(str_replace('_', ' ', $lector['estado'])))); ?></strong></p>
     </div>
 
+    <h3 style="color: #1a237e;">Asignaciones del equipo</h3>
+    <table style="margin-bottom: 24px;">
+        <thead>
+            <tr>
+                <th>Centro de trabajo</th>
+                <th>Responsable (RPE)</th>
+                <th>Desde</th>
+                <th>Hasta</th>
+                <th>Registró</th>
+            </tr>
+        </thead>
+        <tbody>
+            <?php if (count($asignaciones) > 0): ?>
+                <?php foreach ($asignaciones as $asig): ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($asig['centro']); ?></td>
+                        <td>
+                            <?php if (!empty($asig['rpe_asociado'])): ?>
+                                <?php echo htmlspecialchars($asig['rpe_asociado']); ?>
+                                <?php if (!empty($asig['nombre_responsable'])): ?><br><small><?php echo htmlspecialchars($asig['nombre_responsable']); ?></small><?php endif; ?>
+                            <?php else: ?>
+                                Sin responsable
+                            <?php endif; ?>
+                        </td>
+                        <td style="white-space: nowrap;"><?php echo date('d/m/Y H:i', strtotime($asig['desde'])); ?></td>
+                        <td style="white-space: nowrap;"><?php echo $asig['hasta'] ? date('d/m/Y H:i', strtotime($asig['hasta'])) : '<strong>Vigente</strong>'; ?></td>
+                        <td><?php echo htmlspecialchars($asig['registro'] ?? 'Sistema'); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            <?php else: ?>
+                <tr><td colspan="5" style="text-align: center;">Sin asignaciones registradas.</td></tr>
+            <?php endif; ?>
+        </tbody>
+    </table>
+
+    <h3 style="color: #1a237e;">Movimientos del equipo</h3>
     <table>
         <thead>
             <tr>

@@ -22,7 +22,7 @@ historial de cada equipo y los indicadores de operación.
 | Devolver equipo reparado | | ✔ | ✔ |
 | Dar de baja equipos | | | ✔ |
 | Crear, editar, desactivar y eliminar usuarios (asignar su rol) | | | ✔ |
-| Catálogo de materiales (existencias, entradas y salidas) | | ✔ | ✔ |
+| Catálogo de materiales (existencias, mínimos con alerta, entradas y salidas) | | ✔ | ✔ |
 | Historial de reparaciones e indicadores de materiales | | ✔ | ✔ |
 | Historial general e indicadores generales | | | ✔ |
 
@@ -47,6 +47,8 @@ después de registrar su reparación.
 - El número de serie y el de etiqueta se guardan en mayúsculas; el número de ticket solo acepta números y es opcional.
 - Quien recibe el equipo en TIC es el usuario que tiene la sesión iniciada.
 - El número de etiqueta (inventario) es único: dos equipos no pueden tener la misma etiqueta.
+- Cada equipo conserva su historial de asignaciones (centro de trabajo y responsable, con fecha de inicio y fin); se actualiza al dar de alta o editar el equipo.
+- Cada material puede tener una existencia mínima; si la existencia llega al mínimo o baja de él, se muestra una alerta en el catálogo, en el panel y en los indicadores de materiales.
 - Los formatos de recepción y de entrega se generan desde el detalle del reporte con los datos disponibles
   en ese momento (se completan al recibir el equipo y al entregarlo). Se exportan a PDF desde la ventana de
   impresión del navegador (destino "Guardar como PDF").
@@ -97,7 +99,5 @@ sql/            crear_base_datos.sql, esquema.sql, datos_iniciales.sql y migraci
 
 ## Trabajo futuro
 
-- Historial de asignaciones de cada equipo (quién y en qué centro lo tuvo).
 - Importación masiva del inventario desde una hoja de cálculo.
-- Existencias de materiales con alerta de mínimo.
 - Despliegue en un servidor institucional.

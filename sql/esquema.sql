@@ -74,6 +74,16 @@ CREATE TABLE historial (
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
+CREATE TABLE asignaciones (
+    id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lector_id BIGINT NOT NULL REFERENCES lectores(id),
+    centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
+    rpe_asociado VARCHAR(30),
+    desde TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    hasta TIMESTAMPTZ,
+    usuario_id BIGINT REFERENCES usuarios(id)
+);
+
 CREATE TABLE materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     nombre VARCHAR(120) NOT NULL,
@@ -86,6 +96,8 @@ CREATE TABLE materiales (
         CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M')),
     existencia NUMERIC(10,2) NOT NULL DEFAULT 0
         CONSTRAINT materiales_existencia_check CHECK (existencia >= 0),
+    minimo NUMERIC(10,2) NOT NULL DEFAULT 0
+        CONSTRAINT materiales_minimo_check CHECK (minimo >= 0),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
@@ -126,6 +138,8 @@ CREATE TABLE movimientos_materiales (
 
 CREATE UNIQUE INDEX ux_materiales_nombre ON materiales (LOWER(nombre));
 CREATE INDEX idx_lectores_centro ON lectores(centro_trabajo_id);
+CREATE UNIQUE INDEX ux_asignaciones_vigente ON asignaciones(lector_id) WHERE hasta IS NULL;
+CREATE INDEX idx_asignaciones_lector ON asignaciones(lector_id);
 CREATE INDEX idx_lectores_estado ON lectores(estado);
 CREATE INDEX idx_reportes_falla_centro ON reportes_falla(centro_trabajo_id);
 CREATE INDEX idx_reportes_falla_lector ON reportes_falla(lector_id);

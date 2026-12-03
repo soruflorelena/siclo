@@ -61,7 +61,7 @@ function barra(float $valor, float $maximo): string
 }
 
 $resultados = ['REPARADO' => 0, 'GARANTIA' => 0, 'IRREPARABLE' => 0];
-$topMateriales = $porMarca = $porMes = [];
+$topMateriales = $porMarca = $porMes = $bajoMinimo = [];
 $meses = 1;
 
 try {
@@ -109,6 +109,11 @@ try {
           GROUP BY 1
           ORDER BY 1", $params);
     $porMes = array_slice($porMes, -6);
+
+    $bajoMinimo = consultar($pdo,
+        "SELECT nombre, unidad, existencia, minimo FROM materiales
+          WHERE activo = TRUE AND minimo > 0 AND existencia <= minimo
+          ORDER BY nombre");
 
     // Meses del periodo (promedio mensual)
     $inicio = $desde;
@@ -169,7 +174,25 @@ require_once '../includes/encabezado.php';
         <?php endforeach; ?>
     </div>
 
-    <h3 style="color: #1a237e;">Materiales más utilizados</h3>
+    <?php if ($bajoMinimo): ?>
+        <h3 style="color: #c62828;">⚠ Materiales por abastecer (existencia en el mínimo o por debajo)</h3>
+        <table style="margin-bottom: 24px;">
+            <thead>
+                <tr><th>Material</th><th>Existencia</th><th>Mínimo</th></tr>
+            </thead>
+            <tbody>
+                <?php foreach ($bajoMinimo as $mat): ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($mat['nombre']); ?></td>
+                        <td><?php echo htmlspecialchars(formato_cantidad((float) $mat['existencia'], $mat['unidad'])); ?></td>
+                        <td><?php echo htmlspecialchars(formato_cantidad((float) $mat['minimo'], $mat['unidad'])); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+
+    <h3 style="color: #1a237e;">Materiales más utilizados (para abastecimiento)</h3>
     <?php if ($topMateriales): ?>
         <table style="margin-bottom: 8px;">
             <thead>

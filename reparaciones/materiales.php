@@ -33,6 +33,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $tipo = $_POST['tipo'] ?? '';
             $unidad = $_POST['unidad'] ?? '';
             $existencia = leer_cantidad($_POST['existencia'] ?? 0);
+            $minimo = leer_cantidad($_POST['minimo'] ?? 0);
 
             if ($nombre === '') {
                 $error = 'Escribe el nombre del material.';
@@ -44,16 +45,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $error = 'Selecciona la unidad de medida del material.';
             } elseif ($existencia < 0 || $existencia > 99999 || (unidad_es_entera($unidad) && fmod($existencia, 1.0) !== 0.0)) {
                 $error = 'La existencia inicial no es válida para esa unidad.';
+            } elseif ($minimo < 0 || $minimo > 99999 || (unidad_es_entera($unidad) && fmod($minimo, 1.0) !== 0.0)) {
+                $error = 'El mínimo no es válido para esa unidad.';
             } else {
                 $pdo->beginTransaction();
-                $stmt = $pdo->prepare("INSERT INTO materiales (nombre, descripcion, tipo, unidad, existencia)
-                                       VALUES (:nombre, :descripcion, :tipo, :unidad, :existencia) RETURNING id");
+                $stmt = $pdo->prepare("INSERT INTO materiales (nombre, descripcion, tipo, unidad, existencia, minimo)
+                                       VALUES (:nombre, :descripcion, :tipo, :unidad, :existencia, :minimo) RETURNING id");
                 $stmt->execute([
                     'nombre'      => $nombre,
                     'descripcion' => $descripcion !== '' ? $descripcion : null,
                     'tipo'        => $tipo,
                     'unidad'      => $unidad,
-                    'existencia'  => $existencia
+                    'existencia'  => $existencia,
+                    'minimo'      => $minimo
                 ]);
                 $material_id = (int) $stmt->fetchColumn();
                 if ($existencia > 0) {
@@ -73,6 +77,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     : "UPDATE materiales SET activo = FALSE WHERE id = :id");
                 $stmt->execute(['id' => $id]);
                 $mensaje = $activar ? 'Material activado.' : 'Material desactivado. Ya no aparecerá al registrar reparaciones.';
+            }
+        } elseif ($accion === 'minimo') {
+            $id = (int) ($_POST['id'] ?? 0);
+            $minimo = leer_cantidad($_POST['minimo'] ?? 0);
+            $stmt = $pdo->prepare("SELECT unidad FROM materiales WHERE id = :id");
+            $stmt->execute(['id' => $id]);
+            $unidad = $stmt->fetchColumn();
+
+            if ($unidad === false) {
+                $error = 'El material no existe.';
+            } elseif ($minimo < 0 || $minimo > 99999 || (unidad_es_entera($unidad) && fmod($minimo, 1.0) !== 0.0)) {
+                $error = 'El mínimo no es válido para esa unidad.';
+            } else {
+                $stmt = $pdo->prepare("UPDATE materiales SET minimo = :minimo WHERE id = :id");
+                $stmt->execute(['minimo' => $minimo, 'id' => $id]);
+                $mensaje = 'Mínimo actualizado.';
             }
         } elseif ($accion === 'entrada' || $accion === 'salida') {
             $id = (int) ($_POST['id'] ?? 0);
@@ -130,6 +150,7 @@ $columnas_orden = [
     'nombre'       => 'LOWER(m.nombre)',
     'tipo'         => 'm.tipo',
     'existencia'   => 'm.existencia',
+    'alerta'       => 'bajo_minimo',
     'usado'        => 'usado',
     'reparaciones' => 'reparaciones',
 ];
@@ -149,7 +170,8 @@ function enlace_orden(string $columna, string $titulo, string $orden, string $di
 
 $materiales = [];
 try {
-    $sql = "SELECT m.id, m.nombre, m.descripcion, m.tipo, m.unidad, m.existencia, m.activo,
+    $sql = "SELECT m.id, m.nombre, m.descripcion, m.tipo, m.unidad, m.existencia, m.minimo, m.activo,
+                   (m.minimo > 0 AND m.existencia <= m.minimo) AS bajo_minimo,
                    CASE WHEN m.tipo = 'REFACCION'
                         THEN COALESCE((SELECT SUM(rm.cantidad) FROM reparacion_materiales rm WHERE rm.material_id = m.id), 0)
                         ELSE COALESCE((SELECT SUM(mv.cantidad) FROM movimientos_materiales mv
@@ -209,6 +231,10 @@ require_once '../includes/encabezado.php';
             <label for="existencia">Existencia</label>
             <input type="number" id="existencia" name="existencia" min="0" step="0.01" value="0" style="width: 100%; padding: 8px; box-sizing: border-box;">
         </div>
+        <div class="campo" style="width: 110px; margin-bottom: 0;">
+            <label for="minimo">Mínimo</label>
+            <input type="number" id="minimo" name="minimo" min="0" step="0.01" value="0" style="width: 100%; padding: 8px; box-sizing: border-box;">
+        </div>
         <div class="campo" style="flex: 2; min-width: 170px; margin-bottom: 0;">
             <label for="descripcion">Descripción (Opcional)</label>
             <input type="text" id="descripcion" name="descripcion">
@@ -222,6 +248,8 @@ require_once '../includes/encabezado.php';
                 <th><?php echo enlace_orden('nombre', 'Material', $orden, $direccion); ?></th>
                 <th><?php echo enlace_orden('tipo', 'Tipo', $orden, $direccion); ?></th>
                 <th><?php echo enlace_orden('existencia', 'Existencia actual', $orden, $direccion); ?></th>
+                <th>Mínimo</th>
+                <th><?php echo enlace_orden('alerta', 'Alerta', $orden, $direccion); ?></th>
                 <th title="Refacciones: cantidad usada en reparaciones. Consumibles: salidas registradas.">
                     <?php echo enlace_orden('usado', 'Cantidad usada', $orden, $direccion); ?>
                 </th>
@@ -233,13 +261,32 @@ require_once '../includes/encabezado.php';
         <tbody>
             <?php if (count($materiales) > 0): ?>
                 <?php foreach ($materiales as $mat): ?>
-                    <tr style="<?php echo $mat['activo'] ? '' : 'opacity: 0.55;'; ?>">
+                    <tr style="<?php echo ($mat['activo'] ? '' : 'opacity: 0.55;') . (($mat['activo'] && $mat['bajo_minimo']) ? ' background: #fff3e0;' : ''); ?>">
                         <td style="vertical-align: top;">
                             <strong><?php echo htmlspecialchars($mat['nombre']); ?></strong>
                             <?php if (!empty($mat['descripcion'])): ?><br><small><?php echo htmlspecialchars($mat['descripcion']); ?></small><?php endif; ?>
                         </td>
                         <td style="vertical-align: top;"><?php echo htmlspecialchars($tipos[$mat['tipo']] ?? $mat['tipo']); ?></td>
                         <td style="vertical-align: top; white-space: nowrap;"><strong><?php echo htmlspecialchars(formato_cantidad((float) $mat['existencia'], $mat['unidad'])); ?></strong></td>
+                        <td style="vertical-align: top;">
+                            <form method="POST" action="materiales.php" style="margin: 0; display: flex; gap: 4px;">
+                                <input type="hidden" name="accion" value="minimo">
+                                <input type="hidden" name="id" value="<?php echo (int) $mat['id']; ?>">
+                                <input type="number" name="minimo" min="0" step="<?php echo unidad_es_entera($mat['unidad']) ? '1' : '0.01'; ?>"
+                                       value="<?php echo rtrim(rtrim(number_format((float) $mat['minimo'], 2, '.', ''), '0'), '.'); ?>"
+                                       style="width: 65px; padding: 4px; box-sizing: border-box;">
+                                <button type="submit" style="background: #455a64; padding: 4px 8px; font-size: 0.85em;">Guardar</button>
+                            </form>
+                        </td>
+                        <td style="vertical-align: top; white-space: nowrap;">
+                            <?php if ((float) $mat['minimo'] <= 0): ?>
+                                —
+                            <?php elseif ($mat['bajo_minimo']): ?>
+                                <strong style="color: #c62828;">⚠ Bajo mínimo</strong>
+                            <?php else: ?>
+                                <span style="color: #2e7d32;">OK</span>
+                            <?php endif; ?>
+                        </td>
                         <td style="vertical-align: top; white-space: nowrap;"><?php echo htmlspecialchars(formato_cantidad((float) $mat['usado'], $mat['unidad'])); ?></td>
                         <td style="vertical-align: top;"><?php echo (int) $mat['reparaciones']; ?></td>
                         <td style="vertical-align: top;">
@@ -266,7 +313,7 @@ require_once '../includes/encabezado.php';
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
-                <tr><td colspan="7" style="text-align: center;">El catálogo está vacío. Agrega el primer material arriba.</td></tr>
+                <tr><td colspan="9" style="text-align: center;">El catálogo está vacío. Agrega el primer material arriba.</td></tr>
             <?php endif; ?>
         </tbody>
     </table>

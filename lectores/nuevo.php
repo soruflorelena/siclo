@@ -36,8 +36,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         $error = "La etiqueta $numero_etiqueta ya pertenece a otro equipo.";
     } else {
         try {
+            $pdo->beginTransaction();
             $sql = "INSERT INTO lectores (numero_serie, foto_url, centro_trabajo_id, rpe_asociado, tipo_conector, numero_etiqueta, marca) 
-                    VALUES (:numero_serie, :foto_url, :centro_trabajo_id, :rpe_asociado, :tipo_conector, :numero_etiqueta, :marca)";
+                    VALUES (:numero_serie, :foto_url, :centro_trabajo_id, :rpe_asociado, :tipo_conector, :numero_etiqueta, :marca) RETURNING id";
             $stmt = $pdo->prepare($sql);
             $stmt->execute([
                 'numero_serie' => $numero_serie,
@@ -48,8 +49,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'numero_etiqueta' => empty($numero_etiqueta) ? null : $numero_etiqueta,
                 'marca' => empty($marca) ? null : $marca
             ]);
+            registrar_asignacion($pdo, (int) $stmt->fetchColumn(), (int) $centro_trabajo_id, $rpe_asociado, (int) $_SESSION['usuario_id']);
+            $pdo->commit();
             $mensaje = 'Lector óptico registrado exitosamente.';
         } catch (PDOException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
             $error = ((string) $e->getCode() === '23505')
                 ? 'Ya existe un equipo con esa serie o etiqueta.'
                 : 'Error al registrar: ' . $e->getMessage();

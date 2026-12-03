@@ -8,10 +8,29 @@ if (!isset($_SESSION['usuario_id'])) {
 
 $titulo_pagina = 'Panel Principal - SICLO';
 
+$materiales_bajos = 0;
+if (in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {
+    try {
+        require_once 'config/base_datos.php';
+        $materiales_bajos = (int) obtener_conexion()
+            ->query("SELECT COUNT(*) FROM materiales WHERE activo = TRUE AND minimo > 0 AND existencia <= minimo")
+            ->fetchColumn();
+    } catch (Throwable $e) {
+        $materiales_bajos = 0;
+    }
+}
+
 require_once 'includes/encabezado.php';
 ?>
 
 <h2>Menú de Opciones</h2>
+
+<?php if ($materiales_bajos > 0): ?>
+    <p style="color: #bf360c; font-weight: bold; padding: 10px; background-color: #fff3e0; border-radius: 4px;">
+        ⚠ <?php echo $materiales_bajos; ?> <?php echo $materiales_bajos === 1 ? 'material tiene' : 'materiales tienen'; ?> existencia en el mínimo o por debajo.
+        <a href="reparaciones/materiales.php?orden=alerta&dir=desc">Ver catálogo</a>
+    </p>
+<?php endif; ?>
 
 <div style="display: flex; gap: 20px; flex-wrap: wrap;">
 

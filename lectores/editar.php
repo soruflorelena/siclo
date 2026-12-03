@@ -50,6 +50,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'id' => $lector_id
             ]);
 
+            if ((int) $lectorAnterior['centro_trabajo_id'] !== (int) $nuevo_centro_id
+                || (string) $lectorAnterior['rpe_asociado'] !== $nuevo_rpe) {
+                registrar_asignacion($pdo, (int) $lector_id, (int) $nuevo_centro_id, $nuevo_rpe, (int) $usuario_id);
+            }
+
             $stmtNombreCentro = $pdo->prepare("SELECT nombre FROM centros_trabajo WHERE id = :id");
             $stmtNombreCentro->execute(['id' => $lectorAnterior['centro_trabajo_id']]);
             $centro_anterior = $stmtNombreCentro->fetchColumn() ?: 'N/D';
