@@ -6,7 +6,7 @@ INSERT INTO centros_trabajo (nombre) VALUES
     ('Perote'),
     ('Martínez de la Torre'),
     ('Tlapacoyan'),
-    ('Zaragoza'),
+    ('Zacapoaxtla'),
     ('Tlatlauquitepec'),
     ('Huehuetla'),
     ('Cuetzalan'),
