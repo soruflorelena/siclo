@@ -1,4 +1,5 @@
 <?php
+// Textos y colores de estados, acciones, resultados y materiales.
 function formato_estado(string $estado): string
 {
     return ucwords(strtolower(str_replace('_', ' ', $estado)));
@@ -30,7 +31,7 @@ function formato_accion(string $accion): string
     return $nombres[strtoupper(trim($accion))] ?? ucfirst(strtolower(str_replace('_', ' ', $accion)));
 }
 
-/** Unidades de medida de los materiales: clave => [nombre, abreviatura]. Todo se cuenta en enteros. */
+/** Unidades de medida de los materiales: clave => [nombre, abreviatura]. */
 function unidades_material(): array
 {
     return [
@@ -41,10 +42,7 @@ function unidades_material(): array
     ];
 }
 
-/**
- * Tipos de material: REFACCION se descuenta por cantidad en cada reparación;
- * CONSUMIBLE (lata, frasco, rollo) solo se marca como usado y baja cuando se termina un envase.
- */
+/** Tipos de material: las refacciones se descuentan al usarse y los consumibles cuando se terminan. */
 function tipos_material(): array
 {
     return [
@@ -68,7 +66,7 @@ function abreviatura_unidad(string $unidad): string
     return unidades_material()[$unidad][1] ?? strtolower($unidad);
 }
 
-/** Cantidad sin ceros sobrantes y con su unidad, por ejemplo "2 pza" o "7.5 ml". */
+/** Cantidad con su unidad, por ejemplo "2 pza". */
 function formato_cantidad(float $cantidad, string $unidad, int $decimales = 2): string
 {
     $texto = rtrim(rtrim(number_format($cantidad, $decimales, '.', ''), '0'), '.');

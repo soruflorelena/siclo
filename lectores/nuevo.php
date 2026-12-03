@@ -1,4 +1,5 @@
 <?php
+// Alta de un equipo en el inventario.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -47,7 +48,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'numero_etiqueta' => empty($numero_etiqueta) ? null : $numero_etiqueta,
                 'marca' => empty($marca) ? null : $marca
             ]);
-            registrar_asignacion($pdo, (int) $stmt->fetchColumn(), (int) $centro_trabajo_id, null, (int) $_SESSION['usuario_id']);
+            registrar_asignacion($pdo, (int) $stmt->fetchColumn(), (int) $centro_trabajo_id, (int) $_SESSION['usuario_id']);
             $pdo->commit();
             $mensaje = 'Lector óptico registrado exitosamente.';
         } catch (PDOException $e) {

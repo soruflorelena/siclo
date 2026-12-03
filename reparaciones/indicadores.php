@@ -1,4 +1,5 @@
 <?php
+// Indicadores de reparaciones y materiales.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -50,7 +51,7 @@ function consultar(PDO $pdo, string $sql, array $params = []): array
     return $stmt->fetchAll();
 }
 
-/** Barra horizontal simple, sin librerías externas. */
+/** Barra horizontal simple. */
 function barra(float $valor, float $maximo): string
 {
     $porcentaje = $maximo > 0 ? round($valor * 100 / $maximo) : 0;
@@ -70,7 +71,6 @@ try {
         $resultados[$fila['resultado']] = (int) $fila['total'];
     }
 
-    // Se ordena por reparaciones en que se usó cada material, porque las unidades difieren
     $params_top = $params;
     if ($desde !== null) {
         $params_top['desde_mov'] = $desde;

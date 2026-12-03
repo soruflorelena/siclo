@@ -25,7 +25,6 @@ CREATE TABLE lectores (
     numero_serie VARCHAR(100) NOT NULL UNIQUE,
     foto_url TEXT,
     centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
-    rpe_asociado VARCHAR(30),
     tipo_conector VARCHAR(10) NOT NULL CHECK (tipo_conector IN ('USB', 'DB17')),
     numero_etiqueta VARCHAR(100) UNIQUE,
     marca VARCHAR(100),
@@ -78,7 +77,6 @@ CREATE TABLE asignaciones (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     lector_id BIGINT NOT NULL REFERENCES lectores(id),
     centro_trabajo_id BIGINT NOT NULL REFERENCES centros_trabajo(id),
-    rpe_asociado VARCHAR(30),
     desde TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
     hasta TIMESTAMPTZ,
     usuario_id BIGINT REFERENCES usuarios(id)
@@ -112,8 +110,6 @@ CREATE TABLE reparaciones (
         CHECK (resultado IN ('REPARADO', 'GARANTIA', 'IRREPARABLE')),
     diagnostico TEXT NOT NULL,
     trabajo_realizado TEXT,
-    proveedor VARCHAR(150),
-    folio_garantia VARCHAR(100),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 

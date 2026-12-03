@@ -1,4 +1,5 @@
 <?php
+// Detalle de un reporte de falla y descarga de sus formatos.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -83,9 +84,6 @@ require_once '../includes/encabezado.php';
                 <tr><th style="text-align: left;">Diagnóstico</th><td><?php echo nl2br(h($rep['diagnostico'])); ?></td></tr>
                 <?php if (!empty($rep['trabajo_realizado'])): ?>
                     <tr><th style="text-align: left;">Trabajo realizado</th><td><?php echo nl2br(h($rep['trabajo_realizado'])); ?></td></tr>
-                <?php endif; ?>
-                <?php if ($rep['resultado'] === 'GARANTIA' && !empty($rep['proveedor'])): ?>
-                    <tr><th style="text-align: left;">Proveedor</th><td><?php echo h($rep['proveedor']); ?><?php echo !empty($rep['folio_garantia']) ? ' · Folio ' . h($rep['folio_garantia']) : ''; ?></td></tr>
                 <?php endif; ?>
                 <?php if (count($rep['materiales']) > 0): ?>
                     <tr><th style="text-align: left;">Materiales</th><td><?php echo h(implode(', ', $rep['materiales'])); ?></td></tr>

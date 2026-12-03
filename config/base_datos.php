@@ -1,7 +1,8 @@
 <?php
+// Conexión a PostgreSQL con los datos del archivo .env.
 declare(strict_types=1);
 
-/** Zona horaria del sistema: UTC-6 fijo (GMT-6) */
+/** Zona horaria del sistema: UTC-6. */
 const ZONA_HORARIA = 'Etc/GMT+6';
 date_default_timezone_set(ZONA_HORARIA);
 

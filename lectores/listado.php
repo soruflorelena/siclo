@@ -1,4 +1,5 @@
 <?php
+// Inventario de equipos.
 session_start();
 
 if (!isset($_SESSION['usuario_id']) || !in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {

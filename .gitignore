@@ -1,9 +1,6 @@
 # Variables de entorno
 .env
 
-# Archivos de configuración local
-config.local.php
-
 # Logs
 *.log
 
@@ -15,9 +12,5 @@ Thumbs.db
 .vscode/
 .idea/
 
-# Análisis inicial
-analisis-inicial.md
-
 # Respaldos de la base de datos
-respaldo.sql
 respaldo*.sql

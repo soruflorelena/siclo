@@ -1,4 +1,5 @@
 <?php
+// Catálogo de materiales: alta, edición, entradas y salidas.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -104,7 +105,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $mensaje = $activar ? 'Material activado.' : 'Material desactivado. Ya no aparecerá al registrar reparaciones.';
             }
         } elseif ($accion === 'eliminar') {
-            // Solo se elimina si nunca se usó en una reparación; si ya se usó, se desactiva para conservar el historial
+            // Si ya se usó en una reparación se desactiva en lugar de eliminarse
             $id = (int) ($_POST['id'] ?? 0);
             $pdo->beginTransaction();
             $stmt = $pdo->prepare("SELECT nombre FROM materiales WHERE id = :id FOR UPDATE");
@@ -422,7 +423,7 @@ require_once '../includes/encabezado.php';
 </div>
 
 <script>
-    // Sugerencia breve según el tipo elegido y unidad por defecto (pieza para refacción, envase para consumible)
+    // Unidad por defecto según el tipo de material
     (function () {
         const tipo = document.getElementById('tipo');
         const unidad = document.getElementById('unidad');

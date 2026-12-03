@@ -1,4 +1,5 @@
 <?php
+// Historial de reparaciones.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -19,7 +20,6 @@ $materiales_por_reparacion = [];
 
 try {
     $sql = "SELECT r.id, r.creado_en, r.resultado, r.diagnostico, r.trabajo_realizado,
-                   r.proveedor, r.folio_garantia,
                    l.id AS lector_id, l.numero_serie, l.marca,
                    COALESCE(NULLIF(u.nombre, ''), u.rpe) AS tecnico
               FROM reparaciones r
@@ -121,8 +121,7 @@ require_once '../includes/encabezado.php';
                         </td>
                         <td style="vertical-align: top;">
                             <?php if ($rep['resultado'] === 'GARANTIA'): ?>
-                                <?php if (!empty($rep['proveedor'])): ?><strong>Proveedor:</strong> <?php echo htmlspecialchars($rep['proveedor']); ?><?php else: ?>Por garantía<?php endif; ?>
-                                <?php if (!empty($rep['folio_garantia'])): ?><br><strong>Folio:</strong> <?php echo htmlspecialchars($rep['folio_garantia']); ?><?php endif; ?>
+                                Por garantía
                             <?php elseif ($rep['resultado'] === 'REPARADO'): ?>
                                 <?php if (!empty($materiales_por_reparacion[$rep['id']])): ?>
                                     <strong>Materiales:</strong> <?php echo htmlspecialchars(implode(', ', $materiales_por_reparacion[$rep['id']])); ?>

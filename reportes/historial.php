@@ -1,4 +1,5 @@
 <?php
+// Historial de reportes de falla.
 session_start();
 
 if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'USUARIO') {

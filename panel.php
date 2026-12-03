@@ -1,4 +1,5 @@
 <?php
+// Panel principal con las opciones de cada rol.
 session_start();
 
 if (!isset($_SESSION['usuario_id'])) {

@@ -1,4 +1,5 @@
 <?php
+// Formato de reporte de falla y recepción (PDF).
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
@@ -20,8 +21,7 @@ if (!$reporte || !puede_ver_reporte($reporte['datos'])) {
 $d = $reporte['datos'];
 
 $recibido = !empty($d['recepcion_fecha']);
-// Responsable de entrega: siempre quien hizo el reporte, con la fecha del reporte.
-// Los datos de quien recibe en TIC van en la sección "Recepción en TIC's".
+// Responsable de entrega: quien hizo el reporte
 $entrega_fecha = fecha_corta($d['creado_en']);
 $entrega_rpe = (string) $d['rpe_reporta'];
 $entrega_nombre = (string) $d['nombre_reporta'];

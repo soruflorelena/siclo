@@ -1,4 +1,5 @@
 <?php
+// Historial de un equipo: asignaciones y movimientos.
 session_start();
 
 if (!isset($_SESSION['usuario_id']) || !in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {
@@ -35,11 +36,9 @@ try {
     $stmtHistorial->execute(['lector_id' => $lector_id]);
     $movimientos = $stmtHistorial->fetchAll();
 
-    $stmtAsignaciones = $pdo->prepare("SELECT a.desde, a.hasta, c.nombre AS centro, a.rpe_asociado,
-                                              uu.nombre AS nombre_responsable, ur.rpe AS registro
+    $stmtAsignaciones = $pdo->prepare("SELECT a.desde, a.hasta, c.nombre AS centro, ur.rpe AS registro
                                          FROM asignaciones a
                                          JOIN centros_trabajo c ON c.id = a.centro_trabajo_id
-                                         LEFT JOIN usuarios uu ON uu.rpe = a.rpe_asociado
                                          LEFT JOIN usuarios ur ON ur.id = a.usuario_id
                                         WHERE a.lector_id = :lector_id
                                         ORDER BY a.desde DESC, a.id DESC");

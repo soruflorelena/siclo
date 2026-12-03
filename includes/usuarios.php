@@ -1,4 +1,5 @@
 <?php
+// Roles y validaciones de usuarios.
 function roles_usuario(): array
 {
     return [

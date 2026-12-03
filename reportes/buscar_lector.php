@@ -1,4 +1,5 @@
 <?php
+// Busca un equipo por serie o etiqueta y responde en JSON.
 session_start();
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
@@ -12,7 +13,6 @@ if (!isset($_SESSION['usuario_id'])) {
 require_once '../config/base_datos.php';
 $pdo = obtener_conexion();
 
-// Busca un equipo registrado por serie o por etiqueta
 $serie = strtoupper(trim($_GET['serie'] ?? ''));
 $etiqueta = strtoupper(trim($_GET['etiqueta'] ?? ''));
 $lector = false;

@@ -1,4 +1,4 @@
--- Catálogo oficial inicial de centros de trabajo.
+-- Centros de trabajo iniciales.
 INSERT INTO centros_trabajo (nombre) VALUES
     ('Teziutlán'),
     ('Hueytamalco'),
@@ -18,4 +18,3 @@ INSERT INTO centros_trabajo (nombre) VALUES
     ('CCC Martínez de la Torre'),
     ('CCC Perote');
 
--- Los usuarios se registrarán en la etapa de autenticación, usando password_hash().

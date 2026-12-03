@@ -1,11 +1,4 @@
-/*
- * SICLO: genera el PDF de un formato (.hoja) y lo descarga directo a la carpeta de Descargas,
- * sin abrir la ventana de impresión. Usa html2pdf.js (incluida en js/html2pdf.bundle.min.js).
- *
- * - Desde un formato: botón "Descargar PDF" (llama a sicloDescargarPDF()).
- * - Desde el detalle del reporte: el formato se carga en un marco oculto con ?descargar=1,
- *   genera el PDF y se lo envía a la página del detalle, que hace la descarga.
- */
+// Genera el PDF de los formatos y lo descarga directo (usa html2pdf.js).
 (function () {
     function opciones(nombre) {
         return {

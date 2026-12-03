@@ -1,4 +1,5 @@
 <?php
+// Carga de reportes y textos de los formatos PDF.
 function h(?string $texto): string
 {
     return htmlspecialchars($texto ?? '', ENT_QUOTES, 'UTF-8');
@@ -47,7 +48,7 @@ function cargar_reporte(PDO $pdo, string $folio): ?array
     $stmtMarcas->execute(['id' => $datos['id']]);
 
     $stmtRep = $pdo->prepare("SELECT p.id, p.creado_en, p.resultado, p.diagnostico, p.trabajo_realizado,
-                                     p.proveedor, p.folio_garantia, COALESCE(NULLIF(u.nombre, ''), u.rpe) AS tecnico
+                                     COALESCE(NULLIF(u.nombre, ''), u.rpe) AS tecnico
                                 FROM reparaciones p
                                 JOIN usuarios u ON u.id = p.tecnico_id
                                WHERE p.reporte_id = :id
@@ -112,9 +113,7 @@ function actividades_realizadas(array $reparaciones, ?string $detalles): string
     foreach ($reparaciones as $rep) {
         $linea = 'Diagnóstico: ' . $rep['diagnostico'];
         if ($rep['resultado'] === 'GARANTIA') {
-            $linea .= "\nReparado por garantía"
-                . (!empty($rep['proveedor']) ? ' del proveedor ' . $rep['proveedor'] : '')
-                . (!empty($rep['folio_garantia']) ? ' (folio ' . $rep['folio_garantia'] . ')' : '') . '.';
+            $linea .= "\nReparado por garantía.";
         } elseif ($rep['resultado'] === 'IRREPARABLE') {
             $linea .= "\nEl equipo se dictaminó como irreparable.";
         }

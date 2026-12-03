@@ -1,4 +1,5 @@
 <?php
+// Edición de un equipo: centro de trabajo y etiqueta.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
@@ -39,7 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $lectorAnterior = $stmtLectorAnt->fetch();
 
             $sqlUpd = "UPDATE lectores 
-                       SET rpe_asociado = NULL, centro_trabajo_id = :centro, numero_etiqueta = :etiqueta 
+                       SET centro_trabajo_id = :centro, numero_etiqueta = :etiqueta 
                        WHERE id = :id";
             $stmtUpd = $pdo->prepare($sqlUpd);
             $stmtUpd->execute([
@@ -49,7 +50,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             ]);
 
             if ((int) $lectorAnterior['centro_trabajo_id'] !== (int) $nuevo_centro_id) {
-                registrar_asignacion($pdo, (int) $lector_id, (int) $nuevo_centro_id, null, (int) $usuario_id);
+                registrar_asignacion($pdo, (int) $lector_id, (int) $nuevo_centro_id, (int) $usuario_id);
             }
 
             $stmtNombreCentro = $pdo->prepare("SELECT nombre FROM centros_trabajo WHERE id = :id");

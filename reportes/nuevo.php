@@ -1,4 +1,5 @@
 <?php
+// Reporte de falla de un equipo.
 session_start();
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 
@@ -111,7 +112,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         'marca' => $marca
                     ]);
                     $lector_id = $pdo->lastInsertId();
-                    registrar_asignacion($pdo, (int) $lector_id, (int) $centro_trabajo_id, null, (int) $usuario_id); 
+                    registrar_asignacion($pdo, (int) $lector_id, (int) $centro_trabajo_id, (int) $usuario_id); 
                     
                     $sqlHistorialAlta = "INSERT INTO historial (lector_id, accion, descripcion, usuario_id) 
                                          VALUES (:lector_id, 'ALTA_AUTOMATICA', 'Alta automática al reportar falla', :usuario_id)";
