@@ -158,9 +158,8 @@ ALTER TABLE reparaciones DROP COLUMN IF EXISTS observaciones_garantia;
 ALTER TABLE reparaciones DROP CONSTRAINT IF EXISTS reparaciones_resultado_check;
 ALTER TABLE reparaciones ADD CONSTRAINT reparaciones_resultado_check
     CHECK (resultado IN ('REPARADO', 'GARANTIA', 'IRREPARABLE'));
+-- La garantía ya no pide proveedor
 ALTER TABLE reparaciones DROP CONSTRAINT IF EXISTS reparaciones_garantia_check;
-ALTER TABLE reparaciones ADD CONSTRAINT reparaciones_garantia_check
-    CHECK (resultado <> 'GARANTIA' OR proveedor IS NOT NULL);
 
 CREATE TABLE IF NOT EXISTS reparacion_materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

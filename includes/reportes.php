@@ -99,7 +99,7 @@ function texto_resultado_reparacion(string $resultado): string
 {
     switch ($resultado) {
         case 'REPARADO':    return 'Reparado en TIC';
-        case 'GARANTIA':    return 'Reparado por garantía';
+        case 'GARANTIA':    return 'Garantía';
         case 'IRREPARABLE': return 'Irreparable';
         default:            return $resultado;
     }
@@ -112,7 +112,8 @@ function actividades_realizadas(array $reparaciones, ?string $detalles): string
     foreach ($reparaciones as $rep) {
         $linea = 'Diagnóstico: ' . $rep['diagnostico'];
         if ($rep['resultado'] === 'GARANTIA') {
-            $linea .= "\nReparado por garantía del proveedor " . $rep['proveedor']
+            $linea .= "\nReparado por garantía"
+                . (!empty($rep['proveedor']) ? ' del proveedor ' . $rep['proveedor'] : '')
                 . (!empty($rep['folio_garantia']) ? ' (folio ' . $rep['folio_garantia'] . ')' : '') . '.';
         } elseif ($rep['resultado'] === 'IRREPARABLE') {
             $linea .= "\nEl equipo se dictaminó como irreparable.";

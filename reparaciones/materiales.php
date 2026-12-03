@@ -428,7 +428,7 @@ require_once '../includes/encabezado.php';
         const unidad = document.getElementById('unidad');
         const ayuda = document.getElementById('ayuda_tipo');
         const textos = {
-            REFACCION: 'Refacción: pieza que se cambia en el equipo (cable, conector, botón).',
+            REFACCION: 'Refacción: pieza que se cambia en el equipo.',
             CONSUMIBLE: 'Consumible: alcohol, aire comprimido, cinta, toallas. Se registra la existencia en latas, frascos o rollos.'
         };
         let unidadTocada = false;

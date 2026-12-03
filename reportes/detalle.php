@@ -84,7 +84,7 @@ require_once '../includes/encabezado.php';
                 <?php if (!empty($rep['trabajo_realizado'])): ?>
                     <tr><th style="text-align: left;">Trabajo realizado</th><td><?php echo nl2br(h($rep['trabajo_realizado'])); ?></td></tr>
                 <?php endif; ?>
-                <?php if ($rep['resultado'] === 'GARANTIA'): ?>
+                <?php if ($rep['resultado'] === 'GARANTIA' && !empty($rep['proveedor'])): ?>
                     <tr><th style="text-align: left;">Proveedor</th><td><?php echo h($rep['proveedor']); ?><?php echo !empty($rep['folio_garantia']) ? ' · Folio ' . h($rep['folio_garantia']) : ''; ?></td></tr>
                 <?php endif; ?>
                 <?php if (count($rep['materiales']) > 0): ?>

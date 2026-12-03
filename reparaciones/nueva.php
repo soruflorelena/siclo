@@ -20,8 +20,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $resultado = $_POST['resultado'] ?? '';
     $diagnostico = trim($_POST['diagnostico'] ?? '');
     $trabajo = trim($_POST['trabajo_realizado'] ?? '');
-    $proveedor = trim($_POST['proveedor'] ?? '');
-    $folio_garantia = trim($_POST['folio_garantia'] ?? '');
     $usuario_id = $_SESSION['usuario_id'];
 
     // material_id => cantidad (refacciones, en enteros) o 1 (consumibles marcados como usados)
@@ -57,8 +55,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
     if ($lector_id <= 0 || !in_array($resultado, ['REPARADO', 'GARANTIA', 'IRREPARABLE'], true) || $diagnostico === '') {
         $error = 'Selecciona el equipo, el resultado y escribe el diagnóstico.';
-    } elseif ($resultado === 'GARANTIA' && $proveedor === '') {
-        $error = 'Indica el proveedor que reparó el equipo en garantía.';
     } elseif ($error_materiales !== '') {
         $error = $error_materiales;
     } else {
@@ -104,8 +100,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             }
 
             $stmtRep = $pdo->prepare("INSERT INTO reparaciones
-                    (lector_id, reporte_id, tecnico_id, resultado, diagnostico, trabajo_realizado, proveedor, folio_garantia)
-                    VALUES (:lector_id, :reporte_id, :tecnico_id, :resultado, :diagnostico, :trabajo, :proveedor, :folio)
+                    (lector_id, reporte_id, tecnico_id, resultado, diagnostico, trabajo_realizado)
+                    VALUES (:lector_id, :reporte_id, :tecnico_id, :resultado, :diagnostico, :trabajo)
                     RETURNING id");
             $stmtRep->execute([
                 'lector_id'   => $lector_id,
@@ -113,9 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'tecnico_id'  => $usuario_id,
                 'resultado'   => $resultado,
                 'diagnostico' => $diagnostico,
-                'trabajo'     => $trabajo !== '' ? $trabajo : null,
-                'proveedor'   => $resultado === 'GARANTIA' ? $proveedor : null,
-                'folio'       => ($resultado === 'GARANTIA' && $folio_garantia !== '') ? $folio_garantia : null
+                'trabajo'     => $trabajo !== '' ? $trabajo : null
             ]);
             $reparacion_id = (int) $stmtRep->fetchColumn();
 
@@ -137,8 +131,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmtEstado->execute(['id' => $lector_id]);
 
                 if ($resultado === 'GARANTIA') {
-                    $descripcion = "Reparación registrada. Resultado: Reparado por garantía del proveedor $proveedor."
-                        . ($folio_garantia !== '' ? " Folio: $folio_garantia." : '')
+                    $descripcion = "Reparación registrada. Resultado: Reparado por garantía."
                         . " Diagnóstico: $diagnostico";
                 } else {
                     $descripcion = "Reparación registrada. Resultado: Reparado. Diagnóstico: $diagnostico"
@@ -235,7 +228,7 @@ require_once '../includes/encabezado.php';
                 <select id="resultado" name="resultado" required>
                     <option value="">-- Seleccione --</option>
                     <option value="REPARADO">Reparado en TIC's</option>
-                    <option value="GARANTIA">Reparado por garantía (ya regresó del proveedor)</option>
+                    <option value="GARANTIA">Reparado por garantía</option>
                     <option value="IRREPARABLE">Irreparable (proponer baja)</option>
                 </select>
             </div>
@@ -266,17 +259,6 @@ require_once '../includes/encabezado.php';
                 <?php endif; ?>
             </div>
 
-            <div id="seccion_garantia" style="display: none;">
-                <div class="campo">
-                    <label for="proveedor">Proveedor *</label>
-                    <input type="text" id="proveedor" name="proveedor" maxlength="150">
-                </div>
-                <div class="campo">
-                    <label for="folio_garantia">Folio o guía del proveedor (Opcional)</label>
-                    <input type="text" id="folio_garantia" name="folio_garantia" maxlength="100">
-                </div>
-            </div>
-
             <div class="campo" id="seccion_trabajo" style="display: none;">
                 <label for="trabajo_realizado">Trabajo realizado (Opcional)</label>
                 <textarea id="trabajo_realizado" name="trabajo_realizado" rows="2"></textarea>
@@ -299,11 +281,9 @@ require_once '../includes/encabezado.php';
     if (formulario) {
         const selResultado = document.getElementById('resultado');
         const secMateriales = document.getElementById('seccion_materiales');
-        const secGarantia = document.getElementById('seccion_garantia');
         const secTrabajo = document.getElementById('seccion_trabajo');
         const lista = document.getElementById('lista_materiales');
         const btnAgregar = document.getElementById('btn_agregar_material');
-        const inputProveedor = document.getElementById('proveedor');
 
         function agregarFila() {
             const fila = document.createElement('div');
@@ -356,9 +336,7 @@ require_once '../includes/encabezado.php';
             secMateriales.style.display = (this.value === 'REPARADO') ? 'block' : 'none';
             const conMateriales = this.value === 'REPARADO';
             secMateriales.querySelectorAll('input, select').forEach(function (el) { el.disabled = !conMateriales; });
-            secGarantia.style.display = (this.value === 'GARANTIA') ? 'block' : 'none';
             secTrabajo.style.display = (this.value === 'REPARADO' || this.value === 'GARANTIA') ? 'block' : 'none';
-            inputProveedor.required = (this.value === 'GARANTIA');
             if (this.value === 'REPARADO' && lista && lista.children.length === 0 && catalogo.length > 0) {
                 agregarFila();
             }
@@ -367,7 +345,7 @@ require_once '../includes/encabezado.php';
         formulario.addEventListener('submit', function (e) {
             let pregunta = '';
             if (selResultado.value === 'GARANTIA') {
-                pregunta = '¿Confirmas que el equipo ya regresó reparado del proveedor?';
+                pregunta = '¿Confirmas que el equipo ya regresó reparado por garantía?';
             } else if (selResultado.value === 'IRREPARABLE') {
                 pregunta = '¿Confirmas que el equipo es irreparable y se propone su baja?';
             }

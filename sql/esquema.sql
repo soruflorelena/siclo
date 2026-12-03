@@ -114,8 +114,7 @@ CREATE TABLE reparaciones (
     trabajo_realizado TEXT,
     proveedor VARCHAR(150),
     folio_garantia VARCHAR(100),
-    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT reparaciones_garantia_check CHECK (resultado <> 'GARANTIA' OR proveedor IS NOT NULL)
+    creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
 CREATE TABLE reparacion_materiales (

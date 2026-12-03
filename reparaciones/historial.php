@@ -121,7 +121,7 @@ require_once '../includes/encabezado.php';
                         </td>
                         <td style="vertical-align: top;">
                             <?php if ($rep['resultado'] === 'GARANTIA'): ?>
-                                <strong>Proveedor:</strong> <?php echo htmlspecialchars($rep['proveedor'] ?? 'N/A'); ?>
+                                <?php if (!empty($rep['proveedor'])): ?><strong>Proveedor:</strong> <?php echo htmlspecialchars($rep['proveedor']); ?><?php else: ?>Por garantía<?php endif; ?>
                                 <?php if (!empty($rep['folio_garantia'])): ?><br><strong>Folio:</strong> <?php echo htmlspecialchars($rep['folio_garantia']); ?><?php endif; ?>
                             <?php elseif ($rep['resultado'] === 'REPARADO'): ?>
                                 <?php if (!empty($materiales_por_reparacion[$rep['id']])): ?>
