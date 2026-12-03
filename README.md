@@ -2,12 +2,10 @@
 
 Sistema web para el control de lectores ópticos en centros de trabajo de CFE.
 
-Proyecto de residencias profesionales (Instituto Tecnológico Superior de Misantla) realizado en el
-departamento de Tecnologías de la Información y Comunicaciones de la CFE, Teziutlán, Puebla.
+Proyecto de residencias profesionales.
 
 SICLO permite llevar el inventario de los lectores ópticos que se usan para la toma de lecturas,
-reportar sus fallas, darles seguimiento (recepción, reparación, devolución o baja) y consultar el
-historial de cada equipo y los indicadores de operación.
+reportar sus fallas, darles seguimiento y consultar el historial de cada equipo y los indicadores de operación.
 
 ## Perfiles de usuario
 
