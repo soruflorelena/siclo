@@ -32,11 +32,11 @@ require_once '../includes/encabezado.php';
     <h2>Reporte de falla <?php echo h($d['folio']); ?></h2>
 
     <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 20px;">
-        <a href="formato_recepcion.php?folio=<?php echo $folio_url; ?>&imprimir=1" target="_blank"
-           style="background: #0288d1; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;">Reporte de falla (PDF)</a>
+        <button type="button" data-formato="formato_recepcion.php?folio=<?php echo $folio_url; ?>"
+                style="background: #0288d1; padding: 8px 14px;">Descargar reporte de falla (PDF)</button>
         <?php if ($es_personal): ?>
-            <a href="formato_entrega.php?folio=<?php echo $folio_url; ?>&imprimir=1" target="_blank"
-               style="background: #388e3c; color: #fff; padding: 8px 14px; border-radius: 4px; text-decoration: none;">Formato de entrega (PDF)</a>
+            <button type="button" data-formato="formato_entrega.php?folio=<?php echo $folio_url; ?>"
+                    style="background: #388e3c; padding: 8px 14px;">Descargar formato de entrega (PDF)</button>
         <?php endif; ?>
     </div>
 
@@ -110,5 +110,8 @@ require_once '../includes/encabezado.php';
         <p>Pendiente de entrega.</p>
     <?php endif; ?>
 </div>
+
+<script src="../js/descargar_pdf.js"></script>
+<script>sicloBotonesPDF();</script>
 
 <?php require_once '../includes/pie.php'; ?>

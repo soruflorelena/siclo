@@ -110,11 +110,16 @@ CREATE TABLE IF NOT EXISTS materiales (
 );
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS unidad VARCHAR(5) NOT NULL DEFAULT 'PZA';
 ALTER TABLE materiales ADD COLUMN IF NOT EXISTS tipo VARCHAR(12) NOT NULL DEFAULT 'REFACCION';
-ALTER TABLE materiales ADD COLUMN IF NOT EXISTS existencia NUMERIC(10,2) NOT NULL DEFAULT 0;
-ALTER TABLE materiales ADD COLUMN IF NOT EXISTS minimo NUMERIC(10,2) NOT NULL DEFAULT 0;
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS existencia INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE materiales ADD COLUMN IF NOT EXISTS minimo INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_unidad_check;
+UPDATE materiales SET unidad = 'ENV' WHERE unidad IN ('ML', 'L', 'G', 'KG');
+UPDATE materiales SET unidad = 'ROL' WHERE unidad = 'M';
 ALTER TABLE materiales ADD CONSTRAINT materiales_unidad_check
-    CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M'));
+    CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ROL'));
+-- Todas las cantidades se manejan en enteros
+ALTER TABLE materiales ALTER COLUMN existencia TYPE INTEGER USING ROUND(existencia)::INTEGER;
+ALTER TABLE materiales ALTER COLUMN minimo TYPE INTEGER USING ROUND(minimo)::INTEGER;
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_tipo_check;
 ALTER TABLE materiales ADD CONSTRAINT materiales_tipo_check CHECK (tipo IN ('REFACCION', 'CONSUMIBLE'));
 ALTER TABLE materiales DROP CONSTRAINT IF EXISTS materiales_minimo_check;
@@ -126,7 +131,7 @@ CREATE TABLE IF NOT EXISTS movimientos_materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     material_id BIGINT NOT NULL REFERENCES materiales(id),
     tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SALIDA')),
-    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     nota TEXT,
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -161,10 +166,11 @@ CREATE TABLE IF NOT EXISTS reparacion_materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reparacion_id BIGINT NOT NULL REFERENCES reparaciones(id) ON DELETE CASCADE,
     material_id BIGINT NOT NULL REFERENCES materiales(id),
-    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     UNIQUE (reparacion_id, material_id)
 );
-ALTER TABLE reparacion_materiales ALTER COLUMN cantidad TYPE NUMERIC(10,2);
+ALTER TABLE reparacion_materiales ALTER COLUMN cantidad TYPE INTEGER USING GREATEST(1, ROUND(cantidad))::INTEGER;
+ALTER TABLE movimientos_materiales ALTER COLUMN cantidad TYPE INTEGER USING GREATEST(1, ROUND(cantidad))::INTEGER;
 
 -- Historial de asignaciones de cada equipo (centro y responsable); se toma como punto de partida la asignación actual
 CREATE TABLE IF NOT EXISTS asignaciones (

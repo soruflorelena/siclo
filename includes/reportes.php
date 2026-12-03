@@ -83,6 +83,13 @@ function puede_ver_reporte(array $datos): bool
     return (int) $datos['usuario_id'] === (int) ($_SESSION['usuario_id'] ?? 0);
 }
 
+/** Nombre del archivo PDF de un formato, por ejemplo "Reporte_falla_RF-2026-0001_ABC123.pdf". */
+function nombre_pdf(string $prefijo, array $datos): string
+{
+    $partes = $prefijo . $datos['folio'] . '_' . $datos['numero_serie'];
+    return (preg_replace('/[^A-Za-z0-9_-]+/', '-', $partes) ?? 'formato') . '.pdf';
+}
+
 function imagen_conector(string $tipo): string
 {
     return $tipo === 'DB17' ? '../img/db17.png' : '../img/usb.png';

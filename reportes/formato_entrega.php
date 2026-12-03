@@ -29,11 +29,11 @@ $actividades = actividades_realizadas($reporte['reparaciones'], $d['devolucion_d
     <title>Entrega de equipo reparado <?php echo h($d['folio']); ?></title>
     <link rel="stylesheet" href="../includes/formatos.css">
 </head>
-<body>
+<body data-pdf="<?php echo h(nombre_pdf('Entrega_equipo_', $d)); ?>">
     <div class="barra-herramientas">
-        <button type="button" onclick="window.print()">Imprimir / Guardar como PDF</button>
+        <button type="button" onclick="sicloDescargarPDF(this)">Descargar PDF</button>
+        <button type="button" class="secundario" onclick="window.print()">Imprimir</button>
         <a href="detalle.php?folio=<?php echo urlencode($d['folio']); ?>">← Volver al reporte</a>
-        <span>En la ventana de impresión elige "Guardar como PDF" como destino.</span>
     </div>
 
     <div class="hoja">
@@ -64,8 +64,18 @@ $actividades = actividades_realizadas($reporte['reparaciones'], $d['devolucion_d
         <div class="campo-linea"><span>FIRMA:</span><span></span></div>
     </div>
 
-    <?php if (isset($_GET['imprimir'])): ?>
-        <script>window.addEventListener('load', function () { window.print(); });</script>
+    <script src="../js/html2pdf.bundle.min.js"></script>
+    <script src="../js/descargar_pdf.js"></script>
+    <?php if (isset($_GET['descargar'])): ?>
+        <script>
+            window.addEventListener('load', function () {
+                if (window.parent !== window) {
+                    sicloGenerarParaPadre();
+                } else {
+                    sicloDescargarPDF();
+                }
+            });
+        </script>
     <?php endif; ?>
 </body>
 </html>

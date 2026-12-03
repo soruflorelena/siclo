@@ -24,6 +24,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $folio_garantia = trim($_POST['folio_garantia'] ?? '');
     $usuario_id = $_SESSION['usuario_id'];
 
+    // material_id => cantidad (refacciones, en enteros) o 1 (consumibles marcados como usados)
     $materiales = [];
     $error_materiales = '';
     if ($resultado === 'REPARADO') {
@@ -35,12 +36,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 if ($id_material <= 0) {
                     continue;
                 }
-                $cantidad = (float) str_replace(',', '.', (string) ($cantidades[$i] ?? 0));
-                if (!($cantidad > 0) || $cantidad > 9999.99) {
-                    $error_materiales = 'La cantidad de cada material debe ser mayor a 0 y no pasar de 9999.99.';
+                $cantidad = leer_entero($cantidades[$i] ?? '');
+                if ($cantidad === null || $cantidad <= 0 || $cantidad > 9999) {
+                    $error_materiales = 'La cantidad de cada refacción debe ser un número entero mayor a 0.';
                     break;
                 }
-                $materiales[$id_material] = round(($materiales[$id_material] ?? 0) + $cantidad, 2);
+                $materiales[$id_material] = ($materiales[$id_material] ?? 0) + $cantidad;
+            }
+        }
+        $consumibles = $_POST['consumible'] ?? [];
+        if (is_array($consumibles)) {
+            foreach ($consumibles as $id_material) {
+                $id_material = (int) $id_material;
+                if ($id_material > 0) {
+                    $materiales[$id_material] = 1;
+                }
             }
         }
     }
@@ -84,10 +94,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $lista_materiales[] = $material['nombre'];
                     continue;
                 }
-                if (unidad_es_entera($material['unidad']) && fmod($cantidad, 1.0) !== 0.0) {
-                    throw new RuntimeException('"' . $material['nombre'] . '" se cuenta en unidades enteras.');
-                }
-                if ($cantidad > (float) $material['existencia']) {
+                if ($cantidad > (int) $material['existencia']) {
                     throw new RuntimeException('No hay existencia suficiente de "' . $material['nombre'] . '" (hay '
                         . formato_cantidad((float) $material['existencia'], $material['unidad'])
                         . '). Registra la entrada en el catálogo de materiales.');
@@ -184,6 +191,8 @@ $abreviaturas = [];
 foreach (unidades_material() as $clave => $datos) {
     $abreviaturas[$clave] = $datos[1];
 }
+$refacciones = array_values(array_filter($catalogo, fn($m) => $m['tipo'] !== 'CONSUMIBLE'));
+$consumibles = array_values(array_filter($catalogo, fn($m) => $m['tipo'] === 'CONSUMIBLE'));
 
 $titulo_pagina = 'Registrar Reparación - SICLO';
 require_once '../includes/encabezado.php';
@@ -232,15 +241,29 @@ require_once '../includes/encabezado.php';
             </div>
 
             <div id="seccion_materiales" style="display: none;">
-                <div class="campo">
-                    <label>Materiales o partes utilizadas</label>
-                    <div id="lista_materiales"></div>
-                    <?php if (count($catalogo) > 0): ?>
-                        <button type="button" id="btn_agregar_material" style="background: #0288d1; padding: 6px 12px; font-size: 0.9em;">+ Agregar material</button>
-                    <?php else: ?>
-                        <p style="color: #bf360c;">El catálogo está vacío. <a href="materiales.php">Agrega materiales aquí</a> y vuelve a esta pantalla.</p>
-                    <?php endif; ?>
-                </div>
+                <?php if (count($catalogo) === 0): ?>
+                    <p style="color: #bf360c;">El catálogo está vacío. <a href="materiales.php">Agrega materiales aquí</a> y vuelve a esta pantalla.</p>
+                <?php endif; ?>
+                <?php if (count($refacciones) > 0): ?>
+                    <div class="campo">
+                        <label>Refacciones utilizadas</label>
+                        <div id="lista_materiales"></div>
+                        <button type="button" id="btn_agregar_material" style="background: #0288d1; padding: 6px 12px; font-size: 0.9em;">+ Agregar refacción</button>
+                    </div>
+                <?php endif; ?>
+                <?php if (count($consumibles) > 0): ?>
+                    <div class="campo">
+                        <label>Consumibles utilizados</label>
+                        <div style="display: flex; flex-wrap: wrap; gap: 6px 18px;">
+                            <?php foreach ($consumibles as $c): ?>
+                                <label style="font-weight: normal; display: inline-flex; align-items: center; gap: 6px; margin: 0;">
+                                    <input type="checkbox" name="consumible[]" value="<?php echo (int) $c['id']; ?>">
+                                    <?php echo htmlspecialchars($c['nombre']); ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </div>
+                <?php endif; ?>
             </div>
 
             <div id="seccion_garantia" style="display: none;">
@@ -269,9 +292,8 @@ require_once '../includes/encabezado.php';
 </div>
 
 <script>
-    const catalogo = <?php echo json_encode($catalogo, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
+    const catalogo = <?php echo json_encode($refacciones, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
     const abreviaturas = <?php echo json_encode($abreviaturas, JSON_UNESCAPED_UNICODE); ?>;
-    const enteras = ['PZA', 'ENV', 'PAQ'];
     const formulario = document.getElementById('form_reparacion');
 
     if (formulario) {
@@ -290,10 +312,9 @@ require_once '../includes/encabezado.php';
             const sel = document.createElement('select');
             sel.name = 'material_id[]';
             sel.style.flex = '3';
-            sel.add(new Option('-- Material --', ''));
+            sel.add(new Option('-- Refacción --', ''));
             catalogo.forEach(function (m) {
-                const detalle = m.tipo === 'CONSUMIBLE' ? 'consumible' : abreviaturas[m.unidad];
-                sel.add(new Option(m.nombre + ' (' + detalle + ')', m.id));
+                sel.add(new Option(m.nombre + ' (hay ' + parseInt(m.existencia, 10) + ' ' + abreviaturas[m.unidad] + ')', m.id));
             });
 
             const cant = document.createElement('input');
@@ -309,19 +330,9 @@ require_once '../includes/encabezado.php';
 
             sel.addEventListener('change', function () {
                 const m = catalogo.find(function (x) { return String(x.id) === sel.value; });
-                const consumible = m && m.tipo === 'CONSUMIBLE';
-                const entera = !m || enteras.indexOf(m.unidad) !== -1;
-                cant.style.display = consumible ? 'none' : '';
                 cant.value = '1';
-                cant.step = entera ? '1' : '0.01';
-                cant.min = entera ? '1' : '0.01';
-                if (!m) {
-                    unidad.textContent = '';
-                } else if (consumible) {
-                    unidad.textContent = 'solo se marca como usado';
-                } else {
-                    unidad.textContent = abreviaturas[m.unidad] + ' (hay ' + Number(m.existencia) + ')';
-                }
+                cant.max = m ? String(parseInt(m.existencia, 10)) : '';
+                unidad.textContent = m ? abreviaturas[m.unidad] : '';
             });
 
             const quitar = document.createElement('button');
@@ -343,10 +354,12 @@ require_once '../includes/encabezado.php';
 
         selResultado.addEventListener('change', function () {
             secMateriales.style.display = (this.value === 'REPARADO') ? 'block' : 'none';
+            const conMateriales = this.value === 'REPARADO';
+            secMateriales.querySelectorAll('input, select').forEach(function (el) { el.disabled = !conMateriales; });
             secGarantia.style.display = (this.value === 'GARANTIA') ? 'block' : 'none';
             secTrabajo.style.display = (this.value === 'REPARADO' || this.value === 'GARANTIA') ? 'block' : 'none';
             inputProveedor.required = (this.value === 'GARANTIA');
-            if (this.value === 'REPARADO' && lista.children.length === 0 && catalogo.length > 0) {
+            if (this.value === 'REPARADO' && lista && lista.children.length === 0 && catalogo.length > 0) {
                 agregarFila();
             }
         });

@@ -93,10 +93,10 @@ CREATE TABLE materiales (
         CHECK (tipo IN ('REFACCION', 'CONSUMIBLE')),
     unidad VARCHAR(5) NOT NULL DEFAULT 'PZA'
         CONSTRAINT materiales_unidad_check
-        CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ML', 'L', 'G', 'KG', 'M')),
-    existencia NUMERIC(10,2) NOT NULL DEFAULT 0
+        CHECK (unidad IN ('PZA', 'ENV', 'PAQ', 'ROL')),
+    existencia INTEGER NOT NULL DEFAULT 0
         CONSTRAINT materiales_existencia_check CHECK (existencia >= 0),
-    minimo NUMERIC(10,2) NOT NULL DEFAULT 0
+    minimo INTEGER NOT NULL DEFAULT 0
         CONSTRAINT materiales_minimo_check CHECK (minimo >= 0),
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
@@ -122,7 +122,7 @@ CREATE TABLE reparacion_materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     reparacion_id BIGINT NOT NULL REFERENCES reparaciones(id) ON DELETE CASCADE,
     material_id BIGINT NOT NULL REFERENCES materiales(id),
-    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     UNIQUE (reparacion_id, material_id)
 );
 
@@ -130,7 +130,7 @@ CREATE TABLE movimientos_materiales (
     id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     material_id BIGINT NOT NULL REFERENCES materiales(id),
     tipo VARCHAR(10) NOT NULL CHECK (tipo IN ('ENTRADA', 'SALIDA')),
-    cantidad NUMERIC(10,2) NOT NULL CHECK (cantidad > 0),
+    cantidad INTEGER NOT NULL CHECK (cantidad > 0),
     nota TEXT,
     usuario_id BIGINT NOT NULL REFERENCES usuarios(id),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP

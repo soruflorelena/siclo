@@ -50,12 +50,17 @@ después de registrar su reparación.
 - Cada equipo conserva su historial de asignaciones (centro de trabajo y responsable, con fecha de inicio y fin); se actualiza al dar de alta o editar el equipo.
 - Cada material puede tener una existencia mínima; si la existencia llega al mínimo o baja de él, se muestra una alerta en el catálogo, en el panel y en los indicadores de materiales.
 - Los formatos de recepción y de entrega se generan desde el detalle del reporte con los datos disponibles
-  en ese momento (se completan al recibir el equipo y al entregarlo). Se exportan a PDF desde la ventana de
-  impresión del navegador (destino "Guardar como PDF").
-- Los materiales son de dos tipos: **refacción** (parte que se cambia; se registra la cantidad en la reparación y se
-  descuenta de la existencia) y **consumible** (alcohol, aire comprimido, paños; en la reparación solo se marca como
-  usado y la existencia baja con una salida cuando se termina un envase o se desecha una pieza).
-  Cada material tiene su unidad (pieza, envase, paquete, ml, l, g, kg, m).
+  en ese momento (se completan al recibir el equipo y al entregarlo). El botón "Descargar ... (PDF)" guarda el archivo
+  directo en la carpeta de Descargas (tamaño carta), sin abrir la ventana de impresión. Se usa
+  [html2pdf.js](https://github.com/eKoopmans/html2pdf.js) incluida en `js/`, por lo que no requiere internet.
+- Todas las cantidades de materiales son enteras. Unidades: pieza, envase (lata, frasco), paquete y rollo.
+- Los materiales son de dos tipos y el catálogo los muestra por separado:
+  - **Refacción** (cable, conector): se registra la cantidad en la reparación y se descuenta de la existencia.
+  - **Consumible** (alcohol, aire comprimido, cinta, toallas): en la reparación solo se marca como usado; cuando se
+    acaba una lata, frasco o rollo, el técnico o el administrador pulsa "Se terminó 1" en el catálogo y la existencia
+    baja en 1. Con eso el catálogo calcula cuántas reparaciones rinde cada envase.
+  - El tipo, la unidad y el mínimo de cada material se pueden corregir desde "Editar" en el catálogo.
+  - Un material se puede eliminar solo si nunca se usó en una reparación; si ya se usó, se desactiva para conservar el historial.
 - Fechas y horas del sistema en UTC-6 (`config/base_datos.php`).
 
 ## Requisitos
@@ -76,7 +81,8 @@ después de registrar su reparación.
    Para comprobar la conexión: `http://localhost:8000/prueba_conexion.php`.
 
 Para actualizar una base de datos creada con una versión anterior, haz un respaldo
-(`pg_dump -U postgres siclo > respaldo.sql`) y ejecuta una sola vez `sql/migracion_actualizacion.sql`.
+(`pg_dump -U postgres -d siclo -f respaldo.sql`) y ejecuta una sola vez `sql/migracion_actualizacion.sql`
+y después `sql/migracion_materiales_enteros.sql` (cantidades en enteros y alcohol, aire, cinta y toallas como consumibles).
 
 ## Estructura del proyecto
 

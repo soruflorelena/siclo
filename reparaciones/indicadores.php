@@ -217,9 +217,8 @@ require_once '../includes/encabezado.php';
             </tbody>
         </table>
         <p style="font-size: 0.85em; color: #555; margin-bottom: 24px;">
-            Cada material se mide en su propia unidad, por eso se ordenan por el número de reparaciones en que se usaron.
-            El consumo de una refacción es la cantidad usada en reparaciones; el de un consumible, las salidas de existencia registradas en el catálogo.
-            El promedio mensual es una estimación: consumo entre los meses del periodo (mínimo 1 mes).
+            Consumo: refacciones = piezas usadas en reparaciones; consumibles = envases terminados.
+            El promedio mensual es una estimación (consumo entre los meses del periodo).
         </p>
     <?php else: ?>
         <p>Todavía no hay materiales registrados en reparaciones en este periodo.</p>

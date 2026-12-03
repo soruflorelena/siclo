@@ -30,34 +30,37 @@ function formato_accion(string $accion): string
     return $nombres[strtoupper(trim($accion))] ?? ucfirst(strtolower(str_replace('_', ' ', $accion)));
 }
 
-/** Unidades de medida de los materiales: clave => [nombre, abreviatura]. */
+/** Unidades de medida de los materiales: clave => [nombre, abreviatura]. Todo se cuenta en enteros. */
 function unidades_material(): array
 {
     return [
         'PZA' => ['Pieza', 'pza'],
-        'ENV' => ['Envase (frasco, lata)', 'env'],
+        'ENV' => ['Envase (lata, frasco)', 'env'],
         'PAQ' => ['Paquete', 'paq'],
-        'ML'  => ['Mililitro', 'ml'],
-        'L'   => ['Litro', 'l'],
-        'G'   => ['Gramo', 'g'],
-        'KG'  => ['Kilogramo', 'kg'],
-        'M'   => ['Metro', 'm'],
+        'ROL' => ['Rollo', 'rollo'],
     ];
 }
 
-/** Tipos de material: REFACCION se descuenta por cantidad en cada reparación; CONSUMIBLE solo se marca como usado. */
+/**
+ * Tipos de material: REFACCION se descuenta por cantidad en cada reparación;
+ * CONSUMIBLE (lata, frasco, rollo) solo se marca como usado y baja cuando se termina un envase.
+ */
 function tipos_material(): array
 {
     return [
-        'REFACCION'  => 'Refacción (parte)',
-        'CONSUMIBLE' => 'Consumible (insumo)',
+        'REFACCION'  => 'Refacción',
+        'CONSUMIBLE' => 'Consumible',
     ];
 }
 
-/** Las piezas, envases y paquetes se cuentan en enteros. */
-function unidad_es_entera(string $unidad): bool
+/** Lee una cantidad entera (solo dígitos). Devuelve null si el texto no es un entero válido. */
+function leer_entero($valor): ?int
 {
-    return in_array($unidad, ['PZA', 'ENV', 'PAQ'], true);
+    $texto = trim((string) $valor);
+    if ($texto === '' || !ctype_digit($texto) || strlen($texto) > 5) {
+        return null;
+    }
+    return (int) $texto;
 }
 
 function abreviatura_unidad(string $unidad): string
