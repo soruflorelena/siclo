@@ -1,0 +1,11 @@
+{
+    "name": "soruflorelena/siclo",
+    "description": "SICLO - Sistema de Control de Lectores Ópticos",
+    "type": "project",
+    "require": {
+        "php": ">=8.2",
+        "ext-pdo": "*",
+        "ext-pdo_pgsql": "*",
+        "ext-mbstring": "*"
+    }
+}
