@@ -281,7 +281,7 @@ require_once 'includes/encabezado.php';
         <p>Sin datos.</p>
     <?php endif; ?>
 
-    <h4>Equipos con más fallas (top 5)</h4>
+    <h4>Equipos con más fallas</h4>
     <?php if ($topLectores): ?>
         <table style="width:100%; margin-bottom:24px;">
             <?php foreach ($topLectores as $fila): ?>
