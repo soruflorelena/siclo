@@ -130,7 +130,10 @@ try {
 }
 
 $totalReparaciones = array_sum($resultados);
-$maxTop = $topMateriales ? (float) $topMateriales[0]['reparaciones'] : 0;
+$topRefacciones = array_values(array_filter($topMateriales, fn($t) => $t['tipo'] === 'REFACCION'));
+$topConsumibles = array_values(array_filter($topMateriales, fn($t) => $t['tipo'] !== 'REFACCION'));
+$maxRefacciones = $topRefacciones ? (float) $topRefacciones[0]['reparaciones'] : 0;
+$maxConsumibles = $topConsumibles ? (float) $topConsumibles[0]['reparaciones'] : 0;
 $maxMes = $porMes ? (float) max(array_column($porMes, 'total')) : 0;
 
 $titulo_pagina = 'Indicadores de Materiales - SICLO';
@@ -192,36 +195,61 @@ require_once '../includes/encabezado.php';
         </table>
     <?php endif; ?>
 
-    <h3 style="color: #1a237e;">Materiales más utilizados</h3>
-    <?php if ($topMateriales): ?>
-        <table style="margin-bottom: 8px;">
+    <h3 style="color: #1a237e;">Refacciones más utilizadas</h3>
+    <?php if ($topRefacciones): ?>
+        <table style="margin-bottom: 24px;">
             <thead>
                 <tr>
-                    <th style="width: 24%;">Material</th>
-                    <th>Reparaciones en que se usó</th>
-                    <th style="width: 14%;">Consumo</th>
-                    <th style="width: 14%;">Promedio mensual</th>
+                    <th style="width: 28%;">Refacción</th>
+                    <th>Reparaciones</th>
+                    <th style="width: 14%;">Piezas usadas</th>
+                    <th style="width: 14%;">Promedio al mes</th>
                     <th style="width: 12%;">Existencia</th>
                 </tr>
             </thead>
             <tbody>
-                <?php foreach (array_slice($topMateriales, 0, 10) as $t): ?>
+                <?php foreach (array_slice($topRefacciones, 0, 10) as $t): ?>
                     <tr>
                         <td><?php echo htmlspecialchars($t['nombre']); ?></td>
-                        <td><?php echo barra((float) $t['reparaciones'], $maxTop); ?></td>
+                        <td><?php echo barra((float) $t['reparaciones'], $maxRefacciones); ?></td>
                         <td><?php echo htmlspecialchars(formato_cantidad((float) $t['consumo'], $t['unidad'])); ?></td>
-                        <td><?php echo htmlspecialchars(formato_cantidad(((float) $t['consumo']) / $meses, $t['unidad'], 1)); ?> / mes</td>
+                        <td><?php echo htmlspecialchars(formato_cantidad(((float) $t['consumo']) / $meses, $t['unidad'], 1)); ?></td>
                         <td><?php echo htmlspecialchars(formato_cantidad((float) $t['existencia'], $t['unidad'])); ?></td>
                     </tr>
                 <?php endforeach; ?>
             </tbody>
         </table>
-        <p style="font-size: 0.85em; color: #555; margin-bottom: 24px;">
-            Consumo: refacciones = piezas usadas en reparaciones; consumibles = envases terminados.
-            El promedio mensual es una estimación (consumo entre los meses del periodo).
-        </p>
     <?php else: ?>
-        <p>Todavía no hay materiales registrados en reparaciones en este periodo.</p>
+        <p>Todavía no se han usado refacciones en este periodo.</p>
+    <?php endif; ?>
+
+    <h3 style="color: #1a237e;">Consumibles más utilizados</h3>
+    <?php if ($topConsumibles): ?>
+        <table style="margin-bottom: 24px;">
+            <thead>
+                <tr>
+                    <th style="width: 28%;">Consumible</th>
+                    <th>Reparaciones</th>
+                    <th style="width: 14%;">Terminados</th>
+                    <th style="width: 14%;">Rinde</th>
+                    <th style="width: 12%;">Existencia</th>
+                </tr>
+            </thead>
+            <tbody>
+                <?php foreach (array_slice($topConsumibles, 0, 10) as $t): ?>
+                    <?php $terminados = (float) $t['consumo']; ?>
+                    <tr>
+                        <td><?php echo htmlspecialchars($t['nombre']); ?></td>
+                        <td><?php echo barra((float) $t['reparaciones'], $maxConsumibles); ?></td>
+                        <td><?php echo $terminados > 0 ? htmlspecialchars(formato_cantidad($terminados, $t['unidad'])) : 'Ninguno aún'; ?></td>
+                        <td><?php echo $terminados > 0 ? '≈ ' . round(((float) $t['reparaciones']) / $terminados) . ' rep. c/u' : '—'; ?></td>
+                        <td><?php echo htmlspecialchars(formato_cantidad((float) $t['existencia'], $t['unidad'])); ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php else: ?>
+        <p>Todavía no se han usado consumibles en este periodo.</p>
     <?php endif; ?>
 
     <h3 style="color: #1a237e;">Materiales por marca de lector</h3>
