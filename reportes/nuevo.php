@@ -275,11 +275,10 @@ require_once '../includes/encabezado.php';
         function actualizarMarcas() {
             lienzo.querySelectorAll('.marca-dano').forEach(function (el) { el.remove(); });
             marcas.forEach(function (p) {
-                const m = document.createElement('img');
+                const m = document.createElement('div');
                 m.className = 'marca-dano';
-                m.src = '../img/marca_x.png';
-                m.alt = '';
-                m.style.cssText = 'position: absolute; left: ' + p[0] + '%; top: ' + p[1] + '%; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none;';
+                m.textContent = '\u274C';
+                m.style.cssText = 'position: absolute; left: ' + p[0] + '%; top: ' + p[1] + '%; color: red; font-weight: bold; font-size: 28px; transform: translate(-50%, -50%); pointer-events: none; text-shadow: 1px 1px 2px black;';
                 lienzo.appendChild(m);
             });
             inputMarcas.value = JSON.stringify(marcas);
@@ -308,7 +307,7 @@ require_once '../includes/encabezado.php';
 
         lienzo.addEventListener('click', function(e) {
             if (marcas.length >= MAX_MARCAS) { return; }
-            const rect = imgLienzo.getBoundingClientRect();
+            const rect = lienzo.getBoundingClientRect();
             const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
             const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
             marcas.push([parseFloat(x.toFixed(2)), parseFloat(y.toFixed(2))]);

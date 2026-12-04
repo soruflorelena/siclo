@@ -108,7 +108,7 @@ function casilla(bool $marcada, string $texto): string
                             <img src="<?php echo imagen_conector($tipo); ?>" alt="<?php echo h($tipo); ?>">
                             <?php if ($d['tipo_conector'] === $tipo): ?>
                                 <?php foreach ($reporte['marcas'] as $marca): ?>
-                                    <img class="equis" src="../img/marca_x.png" alt="" style="left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%;">
+                                    <span class="equis" style="left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%;">X</span>
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </div>
