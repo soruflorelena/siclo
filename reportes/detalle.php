@@ -1,6 +1,6 @@
 <?php
 // Detalle de un reporte de falla y descarga de sus formatos.
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
@@ -59,7 +59,7 @@ require_once '../includes/encabezado.php';
     <div style="position: relative; display: inline-block; border: 1px solid #ccc; line-height: 0; max-width: 100%;">
         <img src="<?php echo imagen_conector($d['tipo_conector']); ?>" alt="Lector" style="max-width: 360px; display: block;">
         <?php foreach ($reporte['marcas'] as $marca): ?>
-            <div style="position: absolute; left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%; color: red; font-weight: bold; font-size: 28px; line-height: 1; transform: translate(-50%, -50%); text-shadow: 1px 1px 2px black;">❌</div>
+            <img src="../img/marca_x.png" alt="" style="position: absolute; left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%; width: 24px; height: 24px; margin: -12px 0 0 -12px;">
         <?php endforeach; ?>
     </div>
     <p><?php echo count($reporte['marcas']) === 0 ? 'No se marcaron áreas dañadas.' : count($reporte['marcas']) . (count($reporte['marcas']) === 1 ? ' área marcada.' : ' áreas marcadas.'); ?></p>

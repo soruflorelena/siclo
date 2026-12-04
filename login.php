@@ -1,6 +1,6 @@
 <?php
 // Inicio de sesión.
-session_start();
+require_once __DIR__ . '/includes/sesion.php';
 
 if (isset($_SESSION['usuario_id'])) {
     header("Location: panel.php");

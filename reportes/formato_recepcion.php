@@ -1,6 +1,6 @@
 <?php
 // Formato de reporte de falla y recepción (PDF).
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Pragma: no-cache");
 
@@ -108,7 +108,7 @@ function casilla(bool $marcada, string $texto): string
                             <img src="<?php echo imagen_conector($tipo); ?>" alt="<?php echo h($tipo); ?>">
                             <?php if ($d['tipo_conector'] === $tipo): ?>
                                 <?php foreach ($reporte['marcas'] as $marca): ?>
-                                    <span class="equis" style="left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%;">X</span>
+                                    <img class="equis" src="../img/marca_x.png" alt="" style="left: <?php echo (float) $marca['coordenada_x']; ?>%; top: <?php echo (float) $marca['coordenada_y']; ?>%;">
                                 <?php endforeach; ?>
                             <?php endif; ?>
                         </div>

@@ -26,7 +26,7 @@ th { background: #d9d9d9; font-weight: bold; text-align: center; font-size: 9.5p
 .conectores .imagen { text-align: center; padding: 8px 0; height: 150px; vertical-align: middle; }
 .lienzo { position: relative; display: inline-block; line-height: 0; }
 .lienzo img { height: 135px; width: auto; }
-.equis { position: absolute; transform: translate(-50%, -50%); color: #d00; font-weight: bold; font-size: 15pt; line-height: 1; }
+.lienzo img.equis { position: absolute; width: 12px; height: 12px; margin: -6px 0 0 -6px; }
 .lineas div { border-bottom: 1px solid #000; min-height: 20px; margin: 0 0 6px 38px; padding-top: 3px; }
 .firmas td { height: 52px; }
 .campo-linea { display: flex; margin: 8px 0 8px 120px; }

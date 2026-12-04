@@ -1,6 +1,6 @@
 <?php
 // Reporte de falla de un equipo.
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 
 if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'USUARIO') {
@@ -275,10 +275,11 @@ require_once '../includes/encabezado.php';
         function actualizarMarcas() {
             lienzo.querySelectorAll('.marca-dano').forEach(function (el) { el.remove(); });
             marcas.forEach(function (p) {
-                const m = document.createElement('div');
+                const m = document.createElement('img');
                 m.className = 'marca-dano';
-                m.textContent = '\u274C';
-                m.style.cssText = 'position: absolute; left: ' + p[0] + '%; top: ' + p[1] + '%; color: red; font-weight: bold; font-size: 28px; transform: translate(-50%, -50%); pointer-events: none; text-shadow: 1px 1px 2px black;';
+                m.src = '../img/marca_x.png';
+                m.alt = '';
+                m.style.cssText = 'position: absolute; left: ' + p[0] + '%; top: ' + p[1] + '%; width: 26px; height: 26px; margin: -13px 0 0 -13px; pointer-events: none;';
                 lienzo.appendChild(m);
             });
             inputMarcas.value = JSON.stringify(marcas);
@@ -307,7 +308,7 @@ require_once '../includes/encabezado.php';
 
         lienzo.addEventListener('click', function(e) {
             if (marcas.length >= MAX_MARCAS) { return; }
-            const rect = lienzo.getBoundingClientRect();
+            const rect = imgLienzo.getBoundingClientRect();
             const x = Math.min(100, Math.max(0, ((e.clientX - rect.left) / rect.width) * 100));
             const y = Math.min(100, Math.max(0, ((e.clientY - rect.top) / rect.height) * 100));
             marcas.push([parseFloat(x.toFixed(2)), parseFloat(y.toFixed(2))]);
@@ -408,7 +409,7 @@ require_once '../includes/encabezado.php';
         function buscar(param, valor) {
             valor = valor.trim();
             if (valor === '') { info.textContent = ''; return; }
-            fetch('buscar_lector.php?' + param + '=' + encodeURIComponent(valor))
+            fetch('buscar_lector.php?' + param + '=' + encodeURIComponent(valor) + '&t=' + window.SICLO_T)
                 .then(function (r) { return r.json(); })
                 .then(function (d) {
                     if (!d.encontrado) {

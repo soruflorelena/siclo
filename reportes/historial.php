@@ -1,6 +1,6 @@
 <?php
 // Historial de reportes de falla.
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 
 if (!isset($_SESSION['usuario_id']) || $_SESSION['rol'] !== 'USUARIO') {
     header("Location: ../panel.php");

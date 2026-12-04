@@ -1,6 +1,6 @@
 <?php
 // Historial de un equipo: asignaciones y movimientos.
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 
 if (!isset($_SESSION['usuario_id']) || !in_array($_SESSION['rol'], ['ADMINISTRADOR', 'TECNICO'], true)) {
     header("Location: ../panel.php");

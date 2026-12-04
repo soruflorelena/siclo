@@ -4,9 +4,7 @@ header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
 
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/sesion.php';
 
 $titulo = $titulo_pagina ?? 'SICLO';
 ?>
@@ -16,6 +14,7 @@ $titulo = $titulo_pagina ?? 'SICLO';
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?php echo htmlspecialchars($titulo); ?></title>
+    <script>window.SICLO_T = '<?php echo SICLO_TAB; ?>'; sessionStorage.setItem('siclo_t', window.SICLO_T);</script>
     <style>
         /* Estilos globales centralizados */
         body { font-family: sans-serif; background-color: #f4f4f9; margin: 0; padding: 0; }

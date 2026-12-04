@@ -1,6 +1,6 @@
 <?php
 // Busca un equipo por serie o etiqueta y responde en JSON.
-session_start();
+require_once __DIR__ . '/../includes/sesion.php';
 header('Content-Type: application/json; charset=utf-8');
 header('Cache-Control: no-store');
 

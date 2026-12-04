@@ -1,6 +1,6 @@
 <?php
 // Indicadores generales del sistema.
-session_start();
+require_once __DIR__ . '/includes/sesion.php';
 header("Cache-Control: no-store, no-cache, must-revalidate, max-age=0");
 header("Cache-Control: post-check=0, pre-check=0", false);
 header("Pragma: no-cache");
@@ -92,10 +92,10 @@ try {
     // Fallas por centro de trabajo
     [$f, $p] = filtro_fechas('r.fecha_falla', $desde, $hasta);
     $porCentro = consultar($pdo,
-        "SELECT c.nombre, COUNT(*) AS total
-           FROM reportes_falla r
-           JOIN centros_trabajo c ON c.id = r.centro_trabajo_id
-          WHERE 1=1 $f
+        "SELECT c.nombre, COUNT(r.id) AS total
+           FROM centros_trabajo c
+           LEFT JOIN reportes_falla r ON r.centro_trabajo_id = c.id $f
+          WHERE c.activo OR r.id IS NOT NULL
           GROUP BY c.nombre
           ORDER BY total DESC, c.nombre", $p);
 
@@ -241,18 +241,20 @@ require_once 'includes/encabezado.php';
     </div>
 
     <h4>Fallas por centro de trabajo</h4>
-    <?php if ($porCentro): ?>
-        <table style="width:100%; margin-bottom:24px;">
-            <?php foreach ($porCentro as $fila): ?>
-                <tr>
-                    <td style="width:35%;"><?php echo htmlspecialchars($fila['nombre']); ?></td>
-                    <td><?php echo barra((int) $fila['total'], $maxCentro); ?></td>
-                </tr>
-            <?php endforeach; ?>
-        </table>
-    <?php else: ?>
-        <p>No hay fallas registradas en este periodo.</p>
-    <?php endif; ?>
+    <div style="display:grid; grid-template-columns:repeat(auto-fill, minmax(290px, 1fr)); gap:6px 24px; margin:12px 0 24px;">
+        <?php foreach ($porCentro as $fila): ?>
+            <div style="display:flex; align-items:center; gap:8px; font-size:0.9em; padding:3px 0; border-bottom:1px solid #eee;">
+                <span style="flex:0 0 48%;"><?php echo htmlspecialchars($fila['nombre']); ?></span>
+                <span style="flex:1;">
+                    <?php if ((int) $fila['total'] > 0): ?>
+                        <?php echo barra((int) $fila['total'], $maxCentro); ?>
+                    <?php else: ?>
+                        <span style="color:#9e9e9e;">0</span>
+                    <?php endif; ?>
+                </span>
+            </div>
+        <?php endforeach; ?>
+    </div>
 
     <h4>Fallas por mes</h4>
     <?php if ($porMes): ?>

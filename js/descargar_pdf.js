@@ -76,7 +76,7 @@
                 const marco = document.createElement('iframe');
                 marco.setAttribute('aria-hidden', 'true');
                 marco.style.cssText = 'position: fixed; left: -10000px; top: 0; width: 900px; height: 1200px; border: 0;';
-                marco.src = boton.getAttribute('data-formato') + '&descargar=1';
+                marco.src = boton.getAttribute('data-formato') + '&descargar=1' + (window.SICLO_T ? '&t=' + window.SICLO_T : '');
                 activo = {
                     boton: boton,
                     texto: boton.textContent,
